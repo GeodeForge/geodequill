@@ -174,9 +174,12 @@ def learn_voice(voice: str, edited: str, register: str = "written", draft: str =
         return "Built-in voices do not learn. Save a copy as a voice of the user's own and learn into that."
     res = vc.learn_result(vc.read_text(path) or "", [edited], register, language or None, draft or None)
     if res["ok"]:
-        with open(path, "w", encoding="utf-8", newline="") as f:
+        target = vc.learn_target(path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        with open(target, "w", encoding="utf-8", newline="") as f:
             f.write(res["profile"])
-        return f"Saved {path}\n" + "\n".join(res["lines"])
+        note = vc.packed_note(path, target)
+        return f"Saved {target}\n" + (note + "\n" if note else "") + "\n".join(res["lines"])
     return "\n".join(res["lines"])
 
 

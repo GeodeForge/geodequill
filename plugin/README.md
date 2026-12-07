@@ -7,7 +7,7 @@ Writes in a saved voice and personality, lets you pick from your saved voices, a
 1. Say "set up my voice". Give it three or more things you wrote yourself, and describe the personality you want. It saves a voice.
 2. Say "list my voices" to see your saved voices and pick one. Say "list tones" to pick a tone, or just name one: "write this in a formal tone", "make it slightly warmer".
 3. Say "write this in my voice", or paste text and say "make this sound like me".
-4. Say "stay in my voice" to keep the voice for the rest of the conversation.
+4. Say "stay in my voice" to keep the voice for the rest of the conversation. Say "pack my voice" to carry your voices to every device.
 5. Say "light edit" or "keep my wording", with your text, to fix typos and machine-sounding phrases without rewriting your sentences.
 6. Edit a draft the way you'd write it, paste your version back and say "learn from that". The voice is measured again with your edit added; only your own words count.
 7. Name words it must never change ("keep 'Net 30' exactly"), such as product names. Rewrites keep them exactly, it can save them for next time, and the checker reports any that went missing.
@@ -38,6 +38,8 @@ In a folder named `.geodequill/voices` inside your home folder; your own tones g
 A voice is one small file, so you can hand it to a teammate and their GeodeQuill writes in it too.
 
 In ChatGPT and other web chats, each chat starts fresh. The voice is given to you at the end of setup; save it, and attach or paste it at the start of a later chat.
+
+To have your voices on every device, say "pack my voice". GeodeQuill makes a copy of itself with your voices inside, in a `my-voices` folder; remove the GeodeQuill you have and add that file the same way. When a packed voice changes, GeodeQuill packs it again; swap in the new file. A GeodeQuill update replaces the packed copy, so attach your packed file afterwards and say "pack my voice" again.
 
 ## What you need
 

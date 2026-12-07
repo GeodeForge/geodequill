@@ -41,8 +41,16 @@ words longer than six letters. It is measured for Latin-script text only.
   python3 -I voice_check.py voices [FOLDER ...] [--json] -> saved voices to choose from: the
      project's voice-profiles folder, then the personal folder ~/.geodequill/voices
      (or $GEODEQUILL_HOME/voices), which every AI app with GeodeQuill on this computer can share,
-     then the built-in voices of public-domain authors; your own voice of the same
-     name hides a built-in one
+     then voices packed into this copy of GeodeQuill (its my-voices folder), then the built-in
+     voices of public-domain authors; your own voice of the same name hides a packed or built-in one
+  python3 -I voice_check.py pack [VOICE ...] [--only] [--out FOLDER]
+                                                         -> packs your own voices into a copy of
+     GeodeQuill to upload in place of the one you have, so they go wherever it is installed. It packs
+     every voice of your own it finds, already packed ones included, plus each VOICE named (a name, a
+     profile file, or an earlier packed .zip or .plugin to take voices back out of); --only packs just
+     the VOICEs named. Saves geodequill-skill-my-voices-DATE.zip, and a .plugin as well when this copy
+     came in one, in FOLDER, else the app's download folder (/mnt/user-data/outputs) if there is one,
+     else the current folder
 
 Standard library only. It reports habits it can count. It does NOT predict
 what any AI detector will say and never prints an AI-probability score.
@@ -1735,6 +1743,21 @@ def is_built_in(path):
     return os.path.dirname(os.path.abspath(path)) == BUILT_IN_VOICES
 
 
+def learn_target(path):
+    # A packed voice is never rewritten inside the skill: an update replaces the skill and web apps wipe it.
+    if os.path.dirname(os.path.abspath(path)) == os.path.abspath(MY_VOICES):
+        return os.path.join(geodequill_home(), "voices", os.path.basename(path))
+    return path
+
+
+def packed_note(path, saved):
+    twin = os.path.join(MY_VOICES, os.path.basename(path))
+    if not os.path.isfile(twin) or os.path.abspath(saved) == os.path.abspath(twin):
+        return ""
+    return ("This voice is also packed in GeodeQuill. The learned copy is saved on this device and used here "
+            "from now on; your other devices still have the packed one until you pack again and upload it.")
+
+
 def cmd_learn(args, lang=None):
     def take(flag):
         nonlocal args
@@ -1772,11 +1795,16 @@ def cmd_learn(args, lang=None):
             return 1
     res = learn_result(ptxt, texts, register, lang, draft)
     if res["ok"] and write:
-        tmp = path + ".learning"
+        target = learn_target(path)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        tmp = target + ".learning"
         with open(tmp, "w", encoding="utf-8", newline="") as f:
             f.write(res["profile"])
-        os.replace(tmp, path)
-        print(f"Saved {path}")
+        os.replace(tmp, target)
+        print(f"Saved {target}")
+        note = packed_note(path, target)
+        if note:
+            print(note)
     elif res["ok"]:
         print("Not saved yet: add --write to save these changes.")
     print("\n".join(res["lines"]))
@@ -1893,7 +1921,7 @@ def geodequill_home():
 def voice_dirs(extra=()):
     home = geodequill_home()
     out = []
-    for d in list(extra) + [os.path.join(os.getcwd(), "voice-profiles"), os.path.join(home, "voices")]:
+    for d in list(extra) + [os.path.join(os.getcwd(), "voice-profiles"), os.path.join(home, "voices"), MY_VOICES]:
         a = os.path.abspath(d)
         if a not in out:
             out.append(a)
@@ -1916,6 +1944,8 @@ def describe_voice(path):
 
 
 BUILT_IN_VOICES = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voices"))
+SKILL_DIR = os.path.dirname(BUILT_IN_VOICES)
+MY_VOICES = os.path.join(SKILL_DIR, "my-voices")
 
 
 def voice_files(d):
@@ -1924,16 +1954,31 @@ def voice_files(d):
     return [os.path.join(d, n) for n in sorted(os.listdir(d)) if n.lower().endswith(".md")]
 
 
+def same_bytes(a, b):
+    try:
+        with open(a, "rb") as fa, open(b, "rb") as fb:
+            return fa.read() == fb.read()
+    except OSError:
+        return False
+
+
 def find_voices(extra=()):
     dirs = voice_dirs(extra)
-    found = []
+    found, first_by_name = [], {}
     for d in dirs:
+        packed = d == MY_VOICES
         for path in voice_files(d):
-            found.append(dict(describe_voice(path), built_in=False))
-    taken = set()
-    for v in found:
-        taken.add(v["name"].lower())
-        taken.add(os.path.splitext(os.path.basename(v["file"]))[0].lower())
+            v = describe_voice(path)
+            keys = {v["name"].lower(), os.path.splitext(os.path.basename(path))[0].lower()}
+            first = next((first_by_name[k] for k in keys if k in first_by_name), None)
+            if packed and first is not None:
+                first["differs_from_packed"] = not same_bytes(first["file"], path)
+                continue
+            entry = dict(v, built_in=False, packed=packed, differs_from_packed=False)
+            found.append(entry)
+            for k in keys:
+                first_by_name.setdefault(k, entry)
+    taken = set(first_by_name)
     for path in voice_files(BUILT_IN_VOICES):
         v = describe_voice(path)
         if v["name"].lower() not in taken and os.path.splitext(os.path.basename(path))[0].lower() not in taken:
@@ -1956,6 +2001,170 @@ def find_voice(name, extra=()):
     return None
 
 
+PACK_USAGE = "Usage: pack [VOICE ...] [--only] [--out FOLDER]   (VOICE: a name, a profile file, or a packed .zip or .plugin)"
+
+
+def pack_skip(name):
+    return (name.endswith(".pyc") or name == ".DS_Store" or name.endswith(".learning")
+            or re.search(r"\.bak(_|\.|$)", name) is not None)
+
+
+def tree_entries(base, prefix):
+    out = []
+    for root, dirs, names in os.walk(base):
+        dirs[:] = sorted(d for d in dirs if d != "__pycache__"
+                         and os.path.abspath(os.path.join(root, d)) != os.path.abspath(MY_VOICES))
+        for n in sorted(names):
+            if not pack_skip(n):
+                full = os.path.join(root, n)
+                out.append((prefix + os.path.relpath(full, base).replace(os.sep, "/"), full))
+    return out
+
+
+def write_pack(path, entries):
+    import time
+    import zipfile
+    stamp = max(time.localtime()[:6], (1980, 1, 1, 0, 0, 0))
+    dirs = set()
+    for arc, _src in entries:
+        parts = arc.split("/")[:-1]
+        for i in range(1, len(parts) + 1):
+            dirs.add("/".join(parts[:i]) + "/")
+    tmp = path + ".packing"
+    with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as z:
+        for d in sorted(dirs):
+            info = zipfile.ZipInfo(d, stamp)
+            info.external_attr = (0o40755 << 16) | 0x10
+            z.writestr(info, b"")
+        for arc, src in sorted(entries):
+            info = zipfile.ZipInfo(arc, stamp)
+            info.external_attr = 0o100644 << 16
+            info.compress_type = zipfile.ZIP_DEFLATED
+            with open(src, "rb") as f:
+                z.writestr(info, f.read())
+    os.replace(tmp, path)
+
+
+def voices_in_package(path, into):
+    import zipfile
+    found = []
+    try:
+        with zipfile.ZipFile(path) as z:
+            for info in z.infolist():
+                if re.search(r"(^|/)my-voices/[^/]+\.md$", info.filename) and info.file_size < 1_000_000:
+                    dest = os.path.join(into, os.path.basename(info.filename))
+                    with open(dest, "wb") as f:
+                        f.write(z.read(info))
+                    found.append(dest)
+    except (OSError, zipfile.BadZipFile):
+        return None
+    return found
+
+
+def cmd_pack(args):
+    import shutil
+    import tempfile
+    import time
+    out_dir, only, given, i = None, False, [], 0
+    while i < len(args):
+        a = args[i]
+        if a == "--out":
+            if i + 1 >= len(args) or args[i + 1].startswith("--"):
+                print(PACK_USAGE)
+                return 2
+            out_dir, i = args[i + 1], i + 2
+            continue
+        if a == "--only":
+            only, i = True, i + 1
+            continue
+        if a.startswith("--"):
+            print(PACK_USAGE)
+            return 2
+        given.append(a)
+        i += 1
+    if only and not given:
+        print(PACK_USAGE)
+        return 2
+    picked, notes, problems = {}, [], []
+
+    def add(path, explicit):
+        text = read_text(path)
+        if text is None:
+            problems.append(f"Cannot read {path}.")
+            return
+        if not (parse_targets(text, "targets") or parse_targets(text, "targets_spoken")):
+            msg = f"{path} has no measured ranges (no json Targets block), so it cannot be used as a voice."
+            (problems if explicit else notes).append(msg if explicit else msg + " Left out.")
+            return
+        key = voice_key(os.path.splitext(os.path.basename(path))[0])
+        if key in picked:
+            notes.append(f"{path} left out: the voice {key} is already packed from {picked[key]}.")
+            return
+        picked[key] = path
+
+    work = tempfile.mkdtemp(prefix="geodequill-pack-")
+    try:
+        for g in given:
+            if os.path.isfile(g) and g.lower().endswith((".zip", ".plugin")):
+                inner = os.path.join(work, str(len(os.listdir(work))))
+                os.makedirs(inner)
+                got = voices_in_package(g, inner)
+                if got is None:
+                    problems.append(f"Cannot open {g} as a packed GeodeQuill file.")
+                elif not got:
+                    problems.append(f"{g} holds no packed voices.")
+                for p in got or []:
+                    add(p, True)
+            elif os.path.isfile(g):
+                add(g, True)
+            else:
+                p = find_voice(g)
+                if not p:
+                    problems.append(f"No voice found at or named {g}.")
+                elif is_built_in(p):
+                    problems.append(f"{g} is a built-in voice: it already comes with GeodeQuill, so there is nothing to pack.")
+                else:
+                    add(p, True)
+        if problems:
+            print("\n".join(problems))
+            print("Nothing was packed.")
+            return 1
+        if not only:
+            for v in find_voices()[1]:
+                if not v["built_in"]:
+                    add(v["file"], False)
+        if not picked:
+            print("No voices of your own to pack. Set one up first, or name a voice file to pack.")
+            return 1
+        if out_dir is None:
+            out_dir = "/mnt/user-data/outputs" if os.path.isdir("/mnt/user-data/outputs") else os.getcwd()
+        os.makedirs(out_dir, exist_ok=True)
+        day = time.strftime("%Y-%m-%d")
+        mine = [("my-voices/" + k + ".md", p) for k, p in sorted(picked.items())]
+        made = []
+        skill_zip = os.path.join(out_dir, f"geodequill-skill-my-voices-{day}.zip")
+        write_pack(skill_zip, tree_entries(SKILL_DIR, "geodequill/") + [("geodequill/" + a, p) for a, p in mine])
+        made.append(skill_zip)
+        plugin_root = os.path.dirname(os.path.dirname(SKILL_DIR))
+        if (os.path.basename(os.path.dirname(SKILL_DIR)) == "skills"
+                and os.path.isfile(os.path.join(plugin_root, ".claude-plugin", "plugin.json"))):
+            plug = os.path.join(out_dir, f"geodequill-my-voices-{day}.plugin")
+            write_pack(plug, tree_entries(plugin_root, "") + [("skills/geodequill/" + a, p) for a, p in mine])
+            made.append(plug)
+        print(f"Packed {len(picked)} voice(s) of your own into a copy of GeodeQuill:")
+        for k, p in sorted(picked.items()):
+            print(f"  {k}  (from {p})")
+        for n in notes:
+            print(n)
+        for m in made:
+            print(f"Saved {m}")
+        print("To have these voices on every device, remove the GeodeQuill you have now and add this file the same way. "
+              "Pack again whenever a voice changes or GeodeQuill is updated: an update replaces the packed copy.")
+        return 0
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def cmd_voices(args):
     as_json = "--json" in args
     dirs, found = find_voices([a for a in args if not a.startswith("--")])
@@ -1970,9 +2179,11 @@ def cmd_voices(args):
         regs = " and ".join(v["registers"]) or "no measured habits"
         if v["language"] != "en":
             regs += ", in " + LANG_NAMES.get(v["language"], v["language"])
-        tag = " (built in)" if v["built_in"] else ""
+        tag = " (built in)" if v["built_in"] else " (packed)" if v.get("packed") else ""
         print(f"{i}. {v['name']}{tag}: {v['summary'] or 'no description'} ({regs})")
         print(f"   {v['file']}")
+        if v.get("differs_from_packed"):
+            print("   differs from the copy packed in GeodeQuill: pack again to carry this one to your other devices")
     return 0
 
 
@@ -2073,6 +2284,8 @@ def main(argv):
         return cmd_languages()
     if len(argv) >= 2 and argv[1] == "keep":
         return cmd_keep(argv[2:])
+    if len(argv) >= 2 and argv[1] == "pack":
+        return cmd_pack(argv[2:])
     if len(argv) < 3 or argv[1] not in ("stats", "scan", "habits", "learn"):
         print(__doc__)
         return 2

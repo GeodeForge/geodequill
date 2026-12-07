@@ -647,6 +647,226 @@ class Voices(unittest.TestCase):
         self.assertEqual(os.path.dirname(voice_check.BUILT_IN_VOICES), os.path.abspath(SKILL))
 
 
+class PackedVoices(unittest.TestCase):
+    """0.6.6: apps on the web and on phones keep no files between chats, but an uploaded skill follows the
+    account to every device. So a user's own voices can be packed into their copy of the skill, in a
+    my-voices folder beside the built-in voices. A packed voice is the user's own: listed as theirs, able
+    to learn. Learning never writes into the skill (an update replaces it and web apps wipe it); it saves
+    to the personal folder, whose copy is used from then on, and the user packs again to carry it to their
+    other devices. Packing never drops a voice unless asked (--only), and reads voices back out of an old
+    packed file, so a GeodeQuill update does not lose them."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.home = os.path.join(self.tmp, "home")
+        self.project = os.path.join(self.tmp, "project")
+        self.out = os.path.join(self.tmp, "out")
+        for d in (self.home, self.project, self.out):
+            os.makedirs(d)
+        self.env = {"GEODEQUILL_HOME": self.home}
+        # A bare skill, as Claude on the web or ChatGPT installs it, and a plugin, as the desktop app does.
+        self.skill = os.path.join(self.tmp, "skill", "geodequill")
+        shutil.copytree(SKILL, self.skill, ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "my-voices"))
+        self.plugin = os.path.join(self.tmp, "plugin")
+        shutil.copytree(os.path.join(SKILL, "..", ".."), self.plugin,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "my-voices"))
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp)
+
+    def at(self, skill_dir, *args, cwd=None):
+        e = dict(os.environ)
+        e.update(self.env)
+        p = subprocess.run([sys.executable, "-X", "utf8", "-I", os.path.join(skill_dir, "scripts", "voice_check.py"), *args],
+                           capture_output=True, text=True, encoding="utf-8", env=e, cwd=cwd or self.project)
+        return p.returncode, p.stdout + p.stderr
+
+    def save_personal(self, name, fixture="twain-corpus-profile.md"):
+        os.makedirs(os.path.join(self.home, "voices"), exist_ok=True)
+        path = os.path.join(self.home, "voices", name + ".md")
+        shutil.copy(fx(fixture), path)
+        return path
+
+    def zip_names(self, path):
+        import zipfile
+        with zipfile.ZipFile(path) as z:
+            return z.namelist()
+
+    def packed_file(self, suffix):
+        made = [n for n in os.listdir(self.out) if n.endswith(suffix)]
+        self.assertEqual(len(made), 1, os.listdir(self.out))
+        return os.path.join(self.out, made[0])
+
+    def unpack(self, path):
+        import zipfile
+        dest = os.path.join(self.tmp, "unpacked")
+        shutil.rmtree(dest, ignore_errors=True)
+        with zipfile.ZipFile(path) as z:
+            z.extractall(dest)
+        return os.path.join(dest, "geodequill")
+
+    def test_pack_builds_a_skill_with_every_voice_of_the_users_own(self):
+        self.save_personal("work")
+        os.makedirs(os.path.join(self.project, "voice-profiles"))
+        shutil.copy(fx("profile-registers.md"), os.path.join(self.project, "voice-profiles", "talky.md"))
+        code, out = self.at(self.skill, "pack", "--out", self.out)
+        self.assertEqual(code, 0, out)
+        zipped = self.packed_file(".zip")
+        self.assertRegex(os.path.basename(zipped), r"^geodequill-skill-my-voices-\d{4}-\d{2}-\d{2}\.zip$")
+        names = self.zip_names(zipped)
+        self.assertIn("geodequill/SKILL.md", names)
+        self.assertIn("geodequill/scripts/voice_check.py", names)
+        self.assertIn("geodequill/voices/mark-twain.md", names)
+        self.assertEqual(sorted(n for n in names if "/my-voices/" in n and not n.endswith("/")),
+                         ["geodequill/my-voices/talky.md", "geodequill/my-voices/work.md"])
+        self.assertFalse([n for n in names if "__pycache__" in n or n.endswith(".pyc") or ".bak" in n])
+        self.assertIn("talky", out)
+        self.assertIn("work", out)
+        # No plugin from a bare skill: there is no plugin manifest to pack.
+        self.assertEqual([n for n in os.listdir(self.out) if n.endswith(".plugin")], [])
+        # The voices travel byte for byte.
+        packed = self.unpack(zipped)
+        with open(os.path.join(packed, "my-voices", "work.md"), "rb") as a, open(fx("twain-corpus-profile.md"), "rb") as b:
+            self.assertEqual(a.read(), b.read())
+
+    def test_a_packed_voice_is_listed_as_the_users_own_wherever_the_skill_goes(self):
+        self.save_personal("work")
+        self.at(self.skill, "pack", "--out", self.out)
+        packed = self.unpack(self.packed_file(".zip"))
+        shutil.rmtree(os.path.join(self.home, "voices"))  # another device: nothing saved there
+        _code, out = self.at(packed, "voices")
+        self.assertNotIn("No voices of your own saved yet", out)
+        self.assertIn("1. twain-corpus (packed): A first-person storyteller", out)
+        _code, out = self.at(packed, "voices", "--json")
+        mine = [v for v in json.loads(out)["voices"] if not v["built_in"]]
+        self.assertEqual([(v["name"], v["packed"]) for v in mine], [("twain-corpus", True)])
+        code, out = self.at(packed, "scan", fx("human.txt"), "--profile", mine[0]["file"])
+        self.assertEqual(os.path.dirname(mine[0]["file"]), os.path.join(packed, "my-voices"))
+        self.assertEqual(code, 0, out)
+        self.assertIn("== Versus the voice profile", out)
+
+    def test_a_copy_saved_on_this_device_is_used_before_the_packed_one_and_the_listing_says_they_differ(self):
+        self.save_personal("work")
+        self.at(self.skill, "pack", "--out", self.out)
+        packed = self.unpack(self.packed_file(".zip"))
+        _code, out = self.at(packed, "voices", "--json")
+        mine = [v for v in json.loads(out)["voices"] if not v["built_in"]]
+        self.assertEqual([v["packed"] for v in mine], [False])  # the same voice is listed once
+        self.assertFalse(mine[0].get("differs_from_packed"))
+        with open(os.path.join(self.home, "voices", "work.md"), "a", encoding="utf-8") as f:
+            f.write("\n- Always: a line added on this device\n")
+        _code, out = self.at(packed, "voices")
+        self.assertIn("differs from the copy packed in GeodeQuill", out)
+        self.assertIn("pack again", out)
+
+    def test_learning_a_packed_voice_saves_to_this_device_and_never_into_the_skill(self):
+        self.save_personal("work")
+        self.at(self.skill, "pack", "--out", self.out)
+        packed = self.unpack(self.packed_file(".zip"))
+        shutil.rmtree(os.path.join(self.home, "voices"))
+        inside = os.path.join(packed, "my-voices", "work.md")
+        was = open(inside, "rb").read()
+        code, out = self.at(packed, "learn", fx("casual-edit.txt"), "--profile", "work", "--write")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(open(inside, "rb").read(), was)
+        saved = os.path.join(self.home, "voices", "work.md")
+        self.assertTrue(os.path.isfile(saved))
+        self.assertIn("Saved " + saved, out)
+        self.assertIn("pack again", out)
+        _code, out = self.at(packed, "voices", "--json")
+        mine = [v for v in json.loads(out)["voices"] if not v["built_in"]]
+        self.assertEqual([(v["file"], v["differs_from_packed"]) for v in mine], [(saved, True)])
+        # Packing again carries the learned copy.
+        shutil.rmtree(self.out)
+        os.makedirs(self.out)
+        code, out = self.at(packed, "pack", "--out", self.out)
+        self.assertEqual(code, 0, out)
+        again = self.unpack(self.packed_file(".zip"))
+        self.assertEqual(open(os.path.join(again, "my-voices", "work.md"), "rb").read(), open(saved, "rb").read())
+
+    def test_packing_again_keeps_packed_voices_adds_named_files_and_drops_only_with_only(self):
+        self.save_personal("work")
+        self.at(self.skill, "pack", "--out", self.out)
+        packed = self.unpack(self.packed_file(".zip"))
+        shutil.rmtree(os.path.join(self.home, "voices"))
+        # In a web chat, a voice the user pastes is written to a temporary file and named.
+        pasted = os.path.join(self.tmp, "talky.md")
+        shutil.copy(fx("profile-registers.md"), pasted)
+        shutil.rmtree(self.out)
+        os.makedirs(self.out)
+        code, out = self.at(packed, "pack", pasted, "--out", self.out)
+        self.assertEqual(code, 0, out)
+        names = self.zip_names(self.packed_file(".zip"))
+        self.assertEqual(sorted(n for n in names if "/my-voices/" in n and not n.endswith("/")),
+                         ["geodequill/my-voices/talky.md", "geodequill/my-voices/work.md"])
+        shutil.rmtree(self.out)
+        os.makedirs(self.out)
+        code, out = self.at(packed, "pack", "--only", pasted, "--out", self.out)
+        self.assertEqual(code, 0, out)
+        names = self.zip_names(self.packed_file(".zip"))
+        self.assertEqual([n for n in names if "/my-voices/" in n and not n.endswith("/")], ["geodequill/my-voices/talky.md"])
+
+    def test_a_named_file_wins_over_a_saved_voice_of_the_same_name(self):
+        self.save_personal("work")
+        newer = os.path.join(self.tmp, "work.md")
+        shutil.copy(fx("profile-registers.md"), newer)
+        code, out = self.at(self.skill, "pack", newer, "--out", self.out)
+        self.assertEqual(code, 0, out)
+        packed = self.unpack(self.packed_file(".zip"))
+        with open(os.path.join(packed, "my-voices", "work.md"), "rb") as a, open(newer, "rb") as b:
+            self.assertEqual(a.read(), b.read())
+        self.assertIn("left out", out)
+
+    def test_voices_come_back_out_of_an_old_packed_file(self):
+        # After a GeodeQuill update replaces the packed copy, the old packed file still holds the voices.
+        self.save_personal("work")
+        self.at(self.skill, "pack", "--out", self.out)
+        old = self.packed_file(".zip")
+        kept = os.path.join(self.tmp, "old.zip")
+        shutil.move(old, kept)
+        shutil.rmtree(os.path.join(self.home, "voices"))
+        code, out = self.at(self.skill, "pack", kept, "--out", self.out)
+        self.assertEqual(code, 0, out)
+        names = self.zip_names(self.packed_file(".zip"))
+        self.assertIn("geodequill/my-voices/work.md", names)
+
+    def test_the_desktop_plugin_is_packed_too_when_the_skill_came_in_one(self):
+        self.save_personal("work")
+        code, out = self.at(os.path.join(self.plugin, "skills", "geodequill"), "pack", "--out", self.out)
+        self.assertEqual(code, 0, out)
+        plug = self.packed_file(".plugin")
+        self.assertRegex(os.path.basename(plug), r"^geodequill-my-voices-\d{4}-\d{2}-\d{2}\.plugin$")
+        names = self.zip_names(plug)
+        self.assertIn(".claude-plugin/plugin.json", names)
+        self.assertIn("plugin.json", names)
+        self.assertIn("skills/geodequill/SKILL.md", names)
+        self.assertIn("skills/geodequill/my-voices/work.md", names)
+        self.assertTrue(self.zip_names(self.packed_file(".zip")))
+
+    def test_bad_requests_are_refused_and_nothing_is_written(self):
+        code, out = self.at(self.skill, "pack", "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertIn("No voices of your own to pack", out)
+        code, out = self.at(self.skill, "pack", "mark-twain", "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertIn("built-in voice", out)
+        broken = os.path.join(self.tmp, "broken.md")
+        with open(broken, "w", encoding="utf-8") as f:
+            f.write("voice: broken\n\nNo measured ranges here.\n")
+        code, out = self.at(self.skill, "pack", broken, "--out", self.out)
+        self.assertEqual(code, 1)
+        self.assertIn("no measured ranges", out)
+        code, out = self.at(self.skill, "pack", "--out")
+        self.assertEqual(code, 2)
+        self.assertEqual(os.listdir(self.out), [])
+
+    def test_with_no_folder_named_it_saves_where_the_app_offers_downloads_or_here(self):
+        self.save_personal("work")
+        code, out = self.at(self.skill, "pack", cwd=self.out)
+        self.assertEqual(code, 0, out)
+        self.assertTrue(self.packed_file(".zip"))
+
+
 class Tones(unittest.TestCase):
     """A tone changes how a voice speaks, so the checker must not flag the tone's own shifts as
     off-voice. Tone moves are judgement, not measurement; the tests pin what they do."""

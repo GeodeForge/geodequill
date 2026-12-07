@@ -1,16 +1,16 @@
 ---
 name: geodequill
-description: Writes and rewrites in a saved voice (the user's own, an invented character's, or a public-domain author's) and checks each draft for habits that read as machine-written. Its ten author voices (Twain, Austen, Dickens, Lincoln, Wilde, Douglass, Alcott, Rogers, Lu Xun, Martí) and the user's own voices are measured profiles, so use it for every such request, even a one-line note, in any language. Also builds voices from samples, learns from the user's edits, tidies text keeping the user's wording, keeps protected words exact, and lists voices and tones. Use when the user says "write this in my voice", "make this sound like me", "humanize this", "rewrite so it doesn't sound like AI", "set up my voice", "learn my writing style", "make a voice like Mark Twain", "write like Jane Austen", "list my voices", "switch voice", "list tones", "in a formal tone", "make it easier to read", "stay in my voice", "light edit", "just polish", "keep my wording", "learn from my edits", or "never change these words".
+description: Writes and rewrites in a saved voice (the user's own, an invented character's, or a public-domain author's) and checks each draft for habits that read as machine-written. Its ten author voices (Twain, Austen, Dickens, Lincoln, Wilde, Douglass, Alcott, Rogers, Lu Xun, Martí) and the user's own voices are measured profiles, so use it for every such request, even a one-line note, in any language. Also builds voices from samples, learns from the user's edits, tidies text keeping the user's wording, keeps protected words exact, and lists voices and tones. Use when the user says "write this in my voice", "make this sound like me", "humanize this", "rewrite so it doesn't sound like AI", "set up my voice", "learn my writing style", "write like Jane Austen", "list my voices", "switch voice", "list tones", "in a formal tone", "make it easier to read", "stay in my voice", "light edit", "just polish", "keep my wording", "learn from my edits", "never change these words", or "pack my voice".
 compatibility: Works in any agent that reads Agent Skills. The checker script needs Python 3.8 or later; without Python the skill still works and drafts are reviewed by hand.
 license: MIT
 metadata:
   author: GeodeForge
-  version: "0.6.5"
+  version: "0.6.6"
 ---
 
 # GeodeQuill
 
-Six jobs. Pick by what the user asked:
+Seven jobs. Pick by what the user asked:
 
 - **Choose a voice:** "list my voices", "switch voice", or any writing request except a tidy when more than one voice of the user's own is saved and none was named. Steps below.
 - **Choose a tone:** "list tones", "pick a tone", or a tone named in a request ("in a formal tone", "make it warmer"). "Easier to read", "simpler", "plainer" and "less jargon" name the plain tone. Steps below.
@@ -18,6 +18,7 @@ Six jobs. Pick by what the user asked:
 - **Write in a voice:** follow `references/write.md`.
 - **Tidy a text, keeping the user's wording:** "light edit", "just polish", "tidy this up", "proofread", "keep my wording", "fix the AI bits but keep my words". Fix mistakes and machine-writing habits and leave the user's sentences alone. Follow "Tidy" in `references/write.md`. A tidy needs no voice: do not ask which voice to use.
 - **Learn from the user's edits:** the user gives back their own edited version of a piece ("here is how I changed it", "learn from that", "this is what I actually sent"). Follow "Learn from edits" in `references/setup.md`. If they hand back an edited version without asking, offer once, in one short line, to learn from it.
+- **Pack voices for every device:** "pack my voice", "use my voice on my phone", "my voice is missing on the web", "put my voices in GeodeQuill". Steps below, under "Pack voices for every device".
 
 Words the user says never to change are protected words: see the rule below.
 
@@ -40,12 +41,26 @@ Do steps 1 to 5 in order for every piece, however short; a two-line note gets al
 - **Your own tones:** the folder `.geodequill/tones` beside the personal voices. The built-in tones are listed in `references/tones.md`.
 - **Protected words:** the file `.geodequill/keep.md` beside the personal voices. Run `keep` to list them, `keep --add "<words>"` to save one, `keep --remove "<words>"` to drop one.
 - **Project voices:** a `voice-profiles` folder in the current working folder, for a voice that belongs to one project.
+- **Packed voices:** the `my-voices` folder in this skill, present only in a copy of GeodeQuill the user packed. They are the user's own voices, listed as "packed", and they go to every device where that copy is installed. A personal or project voice of the same name is used before a packed one. Never save or edit anything in this folder: a change goes to the personal folder, then the user packs again (below).
 - **Built-in voices:** the `voices` folder in this skill: Mark Twain, Jane Austen, Charles Dickens, Abraham Lincoln, Oscar Wilde, Frederick Douglass, Louisa May Alcott, Will Rogers, Lu Xun (in Chinese) and José Martí (in Spanish), measured from their public-domain works. Each profile lists its sources. A voice of the user's own with the same name hides the built-in one. Never save into this folder.
-- **Always hand the voice over.** At the end of setup, show the finished profile in full, or offer it as a file to download, as well as saving it. Hand over the saved file exactly as it is: read it back from the file and show every line unchanged, the json Targets block and its fences included. Never retype, shorten or summarise any part of it: a copy without its Targets block cannot be measured against later. In chat apps on the web or a phone, the save folder is wiped when the chat ends, even though saving seems to work. When the user later pastes or attaches a saved profile, write it to a temporary file and use that.
+- **Always hand the voice over.** At the end of setup, show the finished profile in full, or offer it as a file to download, as well as saving it. Hand over the saved file exactly as it is: read it back from the file and show every line unchanged, the json Targets block and its fences included. Never retype, shorten or summarise any part of it: a copy without its Targets block cannot be measured against later. In chat apps on the web or a phone, the save folder is wiped when the chat ends, even though saving seems to work. When the user later pastes or attaches a saved profile, write it to a temporary file and use that. In a chat app on the web or a phone, also offer once, in one short line, to pack the voice into their GeodeQuill so it is there on every device.
+
+## Pack voices for every device
+
+Apps on the web and on phones keep no files between chats, but a skill the user has added goes to every device on their account. Packing puts the user's own voices inside a copy of GeodeQuill for them to add in place of the one they have.
+
+1. **Pack.** Run `pack`. It packs every voice of the user's own it can find, the ones already packed included, so nothing is dropped. Name any voice it can't find here, such as a profile the user pasted or attached (write it to a temporary file first and name that file), or an earlier packed `.zip` or `.plugin` the user attached (it takes the voices back out). To leave a voice out, run `pack --only` with the names of the voices to keep. If it lists a voice the user did not mean to share, ask before handing the file over.
+2. **Hand over the file.** `pack` saves `geodequill-skill-my-voices-<date>.zip`, plus a `.plugin` file when GeodeQuill came in as a plugin, and prints where. Offer each file for download (it saves into the app's download folder when it finds one; otherwise pass `--out <folder>`).
+3. **Tell the user how to swap it in,** in a few plain lines: first remove the GeodeQuill they have now (in the app's skills or plugins page), then add the new file the same way they added GeodeQuill, the `.zip` where they uploaded a skill and the `.plugin` where they added a plugin. Added once on their account, it reaches their other devices, phone included. Name only screens you know this app has; for the exact clicks in each app, give the user guide, https://geodeforge.com/geodequill/guide/, section 6.
+4. **Say what to watch.** In one or two lines: a GeodeQuill update replaces the packed copy, so after updating they should attach this packed file in a chat and say "pack my voice" again; and anyone they give the file to gets their voices too.
+
+**When a packed voice changes,** pack again in the same reply. That covers learning from edits, a line added to or taken out of the voice, and a new voice set up in a web or phone chat that the user wants everywhere. Save the change to the personal folder first, never into `my-voices`. `learn` does this by itself: it prints where it saved and says when the voice is also packed. Then run `pack`, hand over the new file, and tell the user in one line that it replaces the one they added before, using step 3. In a web or phone chat do it at once, without asking: the changed voice is gone when the chat ends. On a computer, `voices` marks a voice that "differs from the copy packed in GeodeQuill"; offer once to pack again.
+
+When code can't run in the app, packing can't happen: say so in one line, and give the user the voice in full instead.
 
 ## Choose a voice
 
-1. Run `voices` (add `--json` if that is easier to read). It lists the user's own voices first, then the built-in ones marked "built in", each with its one-line description and whether it has written habits, spoken habits, or both. If the same name is saved in both the project and personal folders, the project voice wins; say so.
+1. Run `voices` (add `--json` if that is easier to read). It lists the user's own voices first (any packed into GeodeQuill are marked "packed"), then the built-in ones marked "built in", each with its one-line description and whether it has written habits, spoken habits, or both. If the same name is saved in both the project and personal folders, the project voice wins; say so.
 2. If the user named a voice, use it. When no voice was named and exactly one of the user's own is saved, use it without asking, and say which in one line of the closing note. A built-in voice is used only when the user names or picks it.
 3. Otherwise show the user a short numbered list in the reply: name, one line, which habits it has. Then ask, as plain text in the reply, "Which voice should I use?" Do not use a pop-up question tool: not every tool has one, and some users close pop-ups without answering. Accept a number or a name. With none of their own, say so, offer to set one up, and mention the built-in voices.
 4. Keep the chosen voice for the rest of the conversation, until the user picks another.

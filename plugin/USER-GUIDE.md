@@ -21,7 +21,7 @@ Get the files from geodeforge.com/geodequill/. Then pick the line for the AI you
 
 - **ChatGPT:** add GeodeQuill on chatgpt.com, if your plan has skills. Whether the ChatGPT phone and desktop apps then use it isn't confirmed yet.
 - **Claude:** the phone app can't add GeodeQuill. Add it once from a computer, on the Claude website or in the desktop app, and the phone app uses it from then on.
-- A phone app can't keep your voice as a file. Save the voice as text at the end of setup, and paste it in when you want it. Section 6 explains.
+- A phone app can't keep your voice as a file. Pack it into GeodeQuill once and it is there on your phone too. Section 6 explains.
 
 ## 3. Teach it your voice
 
@@ -73,7 +73,15 @@ On your computer, in a folder named `.geodequill` inside your home folder. Every
 
 A voice is one small file, so you can hand it to a teammate and their GeodeQuill writes in it too. Send them the voice file; they add it to their own `.geodequill/voices` folder, or attach it in a chat.
 
-**In ChatGPT, in Claude on the web, and in phone apps,** each chat starts fresh and can't keep files. At the end of setup, GeodeQuill gives you your voice as a file or as text. Save it, and attach or paste it at the start of any chat where you want your voice.
+**In ChatGPT, in Claude on the web, and in phone apps,** each chat starts fresh and can't keep files. At the end of setup, GeodeQuill gives you your voice as a file or as text. Save it.
+
+**To have your voice on every device,** say "Pack my voice". GeodeQuill makes a copy of itself with your voices inside and gives it to you as a file. Remove the GeodeQuill you have now and add this file the same way you added GeodeQuill (section 1). Your voices then come with it everywhere: the desktop app, the website and your phone.
+
+- **Claude on the website:** go to Customize, then Skills. Select GeodeQuill, select the "..." button next to its switch, then Delete. Then select "+", then "+ Create skill", then "Upload a skill", and choose the `geodequill-skill-my-voices` file that ends in `.zip`.
+- **Claude desktop app, if you added GeodeQuill as a plugin:** remove GeodeQuill from your plugins, under My Uploads. Then double-click the `geodequill-my-voices` file that ends in `.plugin`.
+- **ChatGPT:** remove GeodeQuill from the Skills tab, then upload the `.zip` file there the way section 1 describes.
+
+When a packed voice changes, for example after "learn from that", GeodeQuill packs it again and gives you a new file. Swap it in the same way, or your other devices keep the old voice. A GeodeQuill update replaces your packed copy too: after updating, attach your packed file in a chat and say "Pack my voice" again. Anyone you give the packed file to gets your voices as well.
 
 ## 7. What it won't do
 

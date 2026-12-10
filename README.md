@@ -19,6 +19,17 @@ A [GeodeForge](https://geodeforge.com) tool. Downloads and install steps:
 
 ---
 
+## Works best with memory turned on
+
+In Claude, turn on **Generate memory from chats** in Settings. GeodeQuill then keeps your voices in Claude's memory.
+
+Why it matters: chats on the web and on your phone lose their files when they end. Memory is the one place in the app
+that lasts. With it on, a voice you set up once is on the website, the desktop app and your phone, it changes when you
+teach it something new, and updating GeodeQuill never removes it. You have no file to look after.
+
+Prefer to keep memory off? GeodeQuill still works, and your voices can travel in a small add-on instead. The steps are
+in [plugin/README.md](plugin/README.md#if-you-keep-memory-off).
+
 ## What it won't do
 
 - Promise to get past AI detectors. They guess from patterns and are often wrong. It never

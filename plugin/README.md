@@ -7,7 +7,7 @@ Writes in a saved voice and personality, lets you pick from your saved voices, a
 1. Say "set up my voice". Give it three or more things you wrote yourself, and describe the personality you want. It saves a voice.
 2. Say "list my voices" to see your saved voices and pick one. Say "list tones" to pick a tone, or just name one: "write this in a formal tone", "make it slightly warmer".
 3. Say "write this in my voice", or paste text and say "make this sound like me".
-4. Say "stay in my voice" to keep the voice for the rest of the conversation. Say "pack my voice" to carry your voices to every device.
+4. Say "stay in my voice" to keep the voice for the rest of the conversation. Your voices go with you to every device; see "Where your voices are kept".
 5. Say "light edit" or "keep my wording", with your text, to fix typos and machine-sounding phrases without rewriting your sentences.
 6. Edit a draft the way you'd write it, paste your version back and say "learn from that". The voice is measured again with your edit added; only your own words count.
 7. Name words it must never change ("keep 'Net 30' exactly"), such as product names. Rewrites keep them exactly, it can save them for next time, and the checker reports any that went missing.
@@ -37,9 +37,43 @@ In a folder named `.geodequill/voices` inside your home folder; your own tones g
 
 A voice is one small file, so you can hand it to a teammate and their GeodeQuill writes in it too.
 
-In ChatGPT and other web chats, each chat starts fresh. The voice is given to you at the end of setup; save it, and attach or paste it at the start of a later chat.
+### Best with memory turned on
 
-To have your voices on every device, say "pack my voice". GeodeQuill makes a copy of itself with your voices inside, in a `my-voices` folder; remove the GeodeQuill you have and add that file the same way. In a chat that keeps no files, GeodeQuill packs your voice by itself when you set it up and every time it changes; swap in the new file. A GeodeQuill update replaces the packed copy, so attach your packed file afterwards and say "pack my voice" again.
+In Claude, turn on **Generate memory from chats** in Settings. GeodeQuill then keeps your voices in Claude's memory.
+
+Why: chats on the web and on your phone lose their files when they end, so a voice saved only as a file there is gone. Memory lasts, and it follows your account. With it on:
+
+- You set a voice up once, and it's on the website, the desktop app and your phone.
+- When you say "learn from that", the saved voice changes everywhere.
+- Updating GeodeQuill never removes a voice.
+- You have no file to look after.
+
+GeodeQuill tells you before it saves your first voice, and you can say no. Memory holds the voice itself: your habits, favourite words, measurements, and what you said about your style. The list of samples you gave, and anything the AI only guessed about you, stay out. To take a voice out, say "forget my voice" and its name.
+
+### If you keep memory off
+
+GeodeQuill still works. Your voices travel in a small add-on of their own, `geodequill-voices`, that you add beside GeodeQuill. It takes one step more at the start, and one more each time a voice changes.
+
+**The first time, in Claude:**
+
+1. Set up your voice, or say "pack my voice" if you already have one. GeodeQuill gives you a file whose name starts with `geodequill-voices`.
+2. Download the file.
+3. Open **Plugins** in the sidebar. Select **Add**, then **Upload plugin**, and choose the file. Don't double-click it: that only attaches it to a chat.
+4. Check that your plugins list shows both `geodequill` and `geodequill-voices`. Keep both.
+5. Start a new chat and say "list my voices". Yours come first, then the built-in ones.
+
+**When a voice changes:**
+
+1. GeodeQuill gives you a new `geodequill-voices` file after "learn from that". If it doesn't, say "pack my voice". Download it.
+2. Open **Plugins**, right-click `geodequill-voices`, choose to update it, and pick the new file. Until you do, your other devices keep the old voice.
+
+**When you update GeodeQuill:** right-click `geodequill`, not `geodequill-voices`, and update that one. Your voices stay where they are.
+
+**In other apps,** add the file the way you added GeodeQuill, and put each new one in place of the old one.
+
+If you turn memory on later, say "remember my voice". GeodeQuill moves your voices there. Anyone you give a `geodequill-voices` file to gets your voices.
+
+Versions 0.6.6 and 0.6.7 packed voices inside GeodeQuill itself, where an update removes them. If you used that, attach your packed file in a chat and say "pack my voice": GeodeQuill takes the voices back out.
 
 ## What you need
 

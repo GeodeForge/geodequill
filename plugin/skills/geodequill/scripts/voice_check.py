@@ -41,15 +41,20 @@ words longer than six letters. It is measured for Latin-script text only.
   python3 -I voice_check.py voices [FOLDER ...] [--json] -> saved voices to choose from: the
      project's voice-profiles folder, then the personal folder ~/.geodequill/voices
      (or $GEODEQUILL_HOME/voices), which every AI app with GeodeQuill on this computer can share,
-     then voices packed into this copy of GeodeQuill (its my-voices folder), then the built-in
+     then packed voices (the geodequill-voices add-on beside this skill), then the built-in
      voices of public-domain authors; your own voice of the same name hides a packed or built-in one
+  python3 -I voice_check.py remember                     -> prints your own voices as one note to keep in the
+     AI app's memory, so every device has them
+  python3 -I voice_check.py recall FILE [--check]        -> reads that note back (saved to FILE first) and puts
+     its voices in the personal folder; the newer copy of a voice wins. --check writes no voice: it says
+     whether the note holds every voice exactly, which is how a save to memory is proven
   python3 -I voice_check.py pack [VOICE ...] [--only] [--out FOLDER]
-                                                         -> packs your own voices into a copy of
-     GeodeQuill to upload in place of the one you have, so they go wherever it is installed. It packs
-     every voice of your own it finds, already packed ones included, plus each VOICE named (a name, a
-     profile file, or an earlier packed .zip or .plugin to take voices back out of); --only packs just
-     the VOICEs named. Saves geodequill-skill-my-voices-DATE.zip, and a .plugin as well when this copy
-     came in one, in FOLDER, else the app's download folder (/mnt/user-data/outputs) if there is one,
+                                                         -> packs your own voices into a small add-on,
+     geodequill-voices, to add beside GeodeQuill, so they go to every device on the account and an
+     update of GeodeQuill never touches them. It packs every voice of your own it finds, already packed
+     ones included, plus each VOICE named (a name, a profile file, or an earlier packed .zip or .plugin
+     to take voices back out of); --only packs just the VOICEs named. Saves geodequill-voices-DATE.zip,
+     or a .plugin when this copy of GeodeQuill came in one, in FOLDER, else the app's download folder (/mnt/user-data/outputs) if there is one,
      else the current folder
 
 Standard library only. It reports habits it can count. It does NOT predict
@@ -1744,18 +1749,18 @@ def is_built_in(path):
 
 
 def learn_target(path):
-    # A packed voice is never rewritten inside the skill: an update replaces the skill and web apps wipe it.
-    if os.path.dirname(os.path.abspath(path)) == os.path.abspath(MY_VOICES):
+    # A packed voice is never rewritten in place: web apps wipe the change and a new packed file replaces it.
+    if os.path.dirname(os.path.abspath(path)) in packed_dirs():
         return os.path.join(geodequill_home(), "voices", os.path.basename(path))
     return path
 
 
 def packed_note(path, saved):
-    twin = os.path.join(MY_VOICES, os.path.basename(path))
-    if not os.path.isfile(twin) or os.path.abspath(saved) == os.path.abspath(twin):
+    twins = [os.path.join(d, os.path.basename(path)) for d in packed_dirs()]
+    if not any(os.path.isfile(x) for x in twins) or os.path.abspath(saved) in [os.path.abspath(x) for x in twins]:
         return ""
-    return ("This voice is also packed in GeodeQuill. The learned copy is saved on this device and used here "
-            "from now on; your other devices still have the packed one until you pack again and upload it.")
+    return ("This voice is also packed. The learned copy is saved on this device and used here "
+            "from now on; your other devices still have the packed one until you pack again and add the new file.")
 
 
 def cmd_learn(args, lang=None):
@@ -1806,7 +1811,7 @@ def cmd_learn(args, lang=None):
         if note:
             print(note)
         if workspace_is_wiped():
-            print("This chat's files are wiped when it ends: pack now to keep this change.")
+            print("This chat's files are wiped when it ends: keep this change now, in the app's memory or by packing.")
     elif res["ok"]:
         print("Not saved yet: add --write to save these changes.")
     print("\n".join(res["lines"]))
@@ -1923,7 +1928,7 @@ def geodequill_home():
 def voice_dirs(extra=()):
     home = geodequill_home()
     out = []
-    for d in list(extra) + [os.path.join(os.getcwd(), "voice-profiles"), os.path.join(home, "voices"), MY_VOICES]:
+    for d in list(extra) + [os.path.join(os.getcwd(), "voice-profiles"), os.path.join(home, "voices")] + packed_dirs():
         a = os.path.abspath(d)
         if a not in out:
             out.append(a)
@@ -1947,10 +1952,23 @@ def describe_voice(path):
 
 BUILT_IN_VOICES = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voices"))
 SKILL_DIR = os.path.dirname(BUILT_IN_VOICES)
+# The user's packed voices travel in an add-on of their own, so an update of GeodeQuill never takes them away.
+ADDON = "geodequill-voices"
+# 0.6.6 and 0.6.7 packed voices inside a copy of GeodeQuill itself; a copy packed that way is still read.
 MY_VOICES = os.path.join(SKILL_DIR, "my-voices")
+
+
+def packed_dirs():
+    skills = os.path.dirname(SKILL_DIR)
+    plugins = os.path.dirname(os.path.dirname(skills))
+    beside = [os.path.join(skills, ADDON, "my-voices"), os.path.join(plugins, ADDON, "skills", ADDON, "my-voices"),
+              os.path.join(plugins, ADDON, "my-voices")]
+    return [os.path.abspath(d) for d in beside if os.path.isdir(d)] + [os.path.abspath(MY_VOICES)]
+
+
 # Chat apps that run code in a hosted workspace keep it only for one chat. This folder marks one.
 WIPED_WORKSPACE_MARKS = ("/mnt/user-data",)
-WIPED_NOTE = "Files saved in this chat are wiped when it ends. Pack your voices into GeodeQuill to keep them."
+WIPED_NOTE = "Files saved in this chat are wiped when it ends. Keep new or changed voices in the app's memory, or pack them."
 
 
 def workspace_is_wiped():
@@ -1979,13 +1997,15 @@ def find_voices(extra=()):
     dirs = voice_dirs(extra)
     found, first_by_name = [], {}
     for d in dirs:
-        packed = d == MY_VOICES
+        packed = d in packed_dirs()
         for path in voice_files(d):
             v = describe_voice(path)
             keys = {v["name"].lower(), os.path.splitext(os.path.basename(path))[0].lower()}
             first = next((first_by_name[k] for k in keys if k in first_by_name), None)
             if packed and first is not None:
-                first["differs_from_packed"] = not same_bytes(first["file"], path)
+                if not first["packed"] and "packed_copy" not in first:
+                    first["packed_copy"] = path
+                    first["differs_from_packed"] = not same_bytes(first["file"], path)
                 continue
             entry = dict(v, built_in=False, packed=packed, differs_from_packed=False)
             found.append(entry)
@@ -2017,21 +2037,67 @@ def find_voice(name, extra=()):
 PACK_USAGE = "Usage: pack [VOICE ...] [--only] [--out FOLDER]   (VOICE: a name, a profile file, or a packed .zip or .plugin)"
 
 
-def pack_skip(name):
-    return (name.endswith(".pyc") or name == ".DS_Store" or name.endswith(".learning")
-            or re.search(r"\.bak(_|\.|$)", name) is not None)
+ADDON_SKILL = """---
+name: geodequill-voices
+description: {description}
+metadata:
+  made-by: GeodeQuill, pack
+---
+
+# The user's own voices for GeodeQuill
+
+These are writing voices the user made and saved. They belong to the user and count as their saved voices. GeodeQuill does the writing; this add-on only carries the voices, so an update of GeodeQuill never takes them away.
+
+{listing}
+
+## How to use them
+
+Load the geodequill skill too and follow it for every job. Before its first step that needs a voice:
+
+1. Run GeodeQuill's `voices`. If the voices above are in its list, they are ready: carry on.
+2. If they are not, copy the files in this add-on's `my-voices` folder into the folder `.geodequill/voices` in the home folder (make it if needed). Never replace a file already there: that copy is newer. Then run `voices` again.
+3. If code can't run here, open the voice's file in `my-voices` and use it as the voice profile.
+
+These voices are already on every device the user's account reaches. Do not offer to pack them, and do not warn that they will be lost, unless one of them changed in this chat.
+
+When the user asks which voices they have, these come first, then GeodeQuill's built-in ones. When they ask for their own voice and several are listed above, ask which.
+
+Never edit the files in this add-on. When a voice changes, GeodeQuill's `pack` makes a new add-on that takes this one's place.
+
+If GeodeQuill is not installed, say so and point to https://geodeforge.com/geodequill/.
+"""
 
 
-def tree_entries(base, prefix):
-    out = []
-    for root, dirs, names in os.walk(base):
-        dirs[:] = sorted(d for d in dirs if d != "__pycache__"
-                         and os.path.abspath(os.path.join(root, d)) != os.path.abspath(MY_VOICES))
-        for n in sorted(names):
-            if not pack_skip(n):
-                full = os.path.join(root, n)
-                out.append((prefix + os.path.relpath(full, base).replace(os.sep, "/"), full))
-    return out
+def addon_files(picked, into):
+    import time
+    names = sorted(picked)
+    shown, more = [], 0
+    for n in names:
+        if sum(len(s) + 2 for s in shown) + len(n) > 400:
+            more += 1
+        else:
+            shown.append(n)
+    which = ", ".join(shown) + (f" and {more} more" if more else "")
+    description = (f"The user's own saved writing voices for GeodeQuill: {which}. GeodeQuill alone does not have them, so "
+                   "load this together with the geodequill skill, every time, when the user asks to list or switch voices, "
+                   "to write or rewrite something in their own voice or in one of these by name, to make text sound like "
+                   "them, to learn from their edits, or to pack their voices.")
+    listing = []
+    for n in names:
+        v = describe_voice(picked[n])
+        listing.append(f"- **{n}** (`my-voices/{n}.md`): {re.sub(r'[ \t]+', ' ', v['summary'])[:240] or 'no description'}")
+    skill = os.path.join(into, "SKILL.md")
+    with open(skill, "w", encoding="utf-8", newline="\n") as f:
+        f.write(ADDON_SKILL.format(description=json.dumps(description, ensure_ascii=False), listing="\n".join(listing)))
+    now = time.localtime()
+    manifest = os.path.join(into, "plugin.json")
+    with open(manifest, "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"name": ADDON, "version": f"{now.tm_year}.{now.tm_mon * 100 + now.tm_mday}.{now.tm_hour * 100 + now.tm_min}",
+                   "description": "Your own writing voices, for GeodeQuill. Keep it beside GeodeQuill; updating "
+                                  "GeodeQuill leaves it alone.",
+                   "author": {"name": "Made by GeodeQuill for its user"}}, f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    return [("SKILL.md", skill)] + [("my-voices/" + n + ".md", picked[n]) for n in names], manifest
 
 
 def write_pack(path, entries):
@@ -2153,29 +2219,278 @@ def cmd_pack(args):
             out_dir = "/mnt/user-data/outputs" if os.path.isdir("/mnt/user-data/outputs") else os.getcwd()
         os.makedirs(out_dir, exist_ok=True)
         day = time.strftime("%Y-%m-%d")
-        mine = [("my-voices/" + k + ".md", p) for k, p in sorted(picked.items())]
-        made = []
-        skill_zip = os.path.join(out_dir, f"geodequill-skill-my-voices-{day}.zip")
-        write_pack(skill_zip, tree_entries(SKILL_DIR, "geodequill/") + [("geodequill/" + a, p) for a, p in mine])
-        made.append(skill_zip)
+        build = os.path.join(work, "addon")
+        os.makedirs(build)
+        entries, manifest = addon_files(picked, build)
         plugin_root = os.path.dirname(os.path.dirname(SKILL_DIR))
         if (os.path.basename(os.path.dirname(SKILL_DIR)) == "skills"
                 and os.path.isfile(os.path.join(plugin_root, ".claude-plugin", "plugin.json"))):
-            plug = os.path.join(out_dir, f"geodequill-my-voices-{day}.plugin")
-            write_pack(plug, tree_entries(plugin_root, "") + [("skills/geodequill/" + a, p) for a, p in mine])
-            made.append(plug)
-        print(f"Packed {len(picked)} voice(s) of your own into a copy of GeodeQuill:")
+            made = os.path.join(out_dir, f"{ADDON}-{day}.plugin")
+            write_pack(made, [(f"skills/{ADDON}/" + a, p) for a, p in entries] + [(".claude-plugin/plugin.json", manifest)])
+        else:
+            made = os.path.join(out_dir, f"{ADDON}-{day}.zip")
+            write_pack(made, [(f"{ADDON}/" + a, p) for a, p in entries])
+        print(f"Packed {len(picked)} voice(s) of your own into an add-on for GeodeQuill:")
         for k, p in sorted(picked.items()):
             print(f"  {k}  (from {p})")
         for n in notes:
             print(n)
-        for m in made:
-            print(f"Saved {m}")
-        print("To keep these voices on every device: 1. Download this file. 2. Remove the GeodeQuill you have now. "
-              "3. Add this file the same way you added GeodeQuill.")
+        print(f"Saved {made}")
+        again = any(os.path.isdir(d) for d in packed_dirs()[:-1])
+        print("To have these voices on every device: 1. Download this file. "
+              + ("2. Update geodequill-voices with it." if again else "2. Add it the same way you added GeodeQuill.")
+              + " Leave GeodeQuill itself as it is.")
         return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+NOTE_NAME = "geodequill-voices"
+REMEMBERED = "remembered.json"
+
+
+def profile_parts(text):
+    """A profile split into its head lines, its "## " sections in order, and its Targets data."""
+    head, sections, name = {}, [], None
+    body = text
+    m = re.match(r"\s*---\s*\n(.*?)\n---\s*\n", text, re.S)
+    if m:
+        body = text[m.end():]
+        for line in m.group(1).splitlines():
+            k, _, v = line.partition(":")
+            if v.strip():
+                head[k.strip()] = v.strip()
+    # Lines outside any section, or stray ones after the Targets data, are kept as notes: nothing is dropped unseen.
+    stray = []
+    for line in re.sub(r"```json\s*\{.*?\}\s*```", "", body, flags=re.S | re.I).splitlines():
+        if line.startswith("## "):
+            name = line[3:].strip()
+            sections.append((name, []))
+        elif line.startswith("# "):
+            continue
+        elif name is None or re.match(r"targets\b", name, re.I):
+            if line.strip():
+                stray.append(line.rstrip())
+        else:
+            sections[-1][1].append(line.rstrip())
+    if stray:
+        sections.append(("Notes", stray))
+    return head, [(n, "\n".join(ls).strip("\n")) for n, ls in sections]
+
+
+INFERRED = re.compile(r"\(from the samples?\)|everything below comes from|gave no description", re.I)
+
+
+def for_the_note(name, body):
+    # What the samples were stays on the device, and so does anything the AI inferred about the person from
+    # them. What the user said about their own style is theirs and goes along. Targets are written apart.
+    if re.match(r"(sources|targets)\b", name, re.I):
+        return ""
+    if re.match(r"personality\b", name, re.I):
+        body = "\n".join(ln for ln in body.splitlines() if not INFERRED.search(ln))
+    return re.sub(r"\n\s*\n", "\n", body.strip())
+
+
+def target_data(text):
+    out = {}
+    for m in re.finditer(r"```json\s*(\{.*?\})\s*```", text, re.S | re.I):
+        try:
+            data = json.loads(m.group(1))
+        except ValueError:
+            continue
+        if isinstance(data, dict):
+            for k in ("targets", "targets_spoken", "windows"):
+                if isinstance(data.get(k), dict) and k not in out:
+                    out[k] = data[k]
+    return out
+
+
+def utc_minute(seconds):
+    import time
+    return time.strftime("%Y-%m-%dT%H:%MZ", time.gmtime(seconds))
+
+
+def note_entry(key, text, saved):
+    head, sections = profile_parts(text)
+    lines = [f"# Voice: {key}", "name: " + head.get("voice", key)]
+    lines += [f"{k}: {head[k]}" for k in ("built", "language", "samples") if k in head]
+    if saved:
+        lines.append("saved: " + saved)
+    for name, body in sections:
+        body = for_the_note(name, body)
+        if body:
+            lines += ["## " + name, body]
+    lines.append("Targets: " + json.dumps(target_data(text), ensure_ascii=False))
+    return "\n".join(lines)
+
+
+def note_voices(text):
+    """The voices in a note read back from memory: {key: (profile text, saved, complete)}."""
+    found = {}
+    for part in re.split(r"(?m)^# Voice: ", text)[1:]:
+        first, _, rest = part.partition("\n")
+        key = voice_key(re.sub(r"[^\w\s-]", "", first))
+        if not key:
+            continue
+        head, body, targets, in_body = {}, [], {}, False
+        for line in rest.splitlines():
+            s = line.rstrip()
+            m = re.match(r"\s*Targets:\s*(\{.*\})\s*$", s)
+            if m:
+                try:
+                    data = json.loads(m.group(1))
+                    targets = data if isinstance(data, dict) else {}
+                except ValueError:
+                    targets = {}
+                continue
+            if s.startswith("## "):
+                in_body = True
+                body += ["", s]
+            elif in_body:
+                if s:
+                    body.append(s)
+            else:
+                k, _, v = s.partition(":")
+                if k.strip() in ("name", "built", "language", "samples", "saved") and v.strip():
+                    head[k.strip()] = v.strip()
+        name = head.get("name", key)
+        prof = ["---", "voice: " + name] + [f"{k}: {head[k]}" for k in ("built", "language", "samples") if k in head]
+        prof += ["---", "", "# Voice: " + name] + body
+        prof += ["", "## Targets", "```json",
+                 re.sub(r"\[\s*([^\[\]]*?),\s*([^\[\]]*?)\s*\]", r"[\1, \2]", json.dumps(targets, indent=2)), "```", ""]
+        whole = "\n".join(prof)
+        ok = bool(parse_targets(whole, "targets") or parse_targets(whole, "targets_spoken"))
+        found[key] = (whole, head.get("saved", ""), ok)
+    return found
+
+
+def own_files():
+    out = {}
+    for v in find_voices()[1]:
+        if not v["built_in"]:
+            out.setdefault(voice_key(os.path.splitext(os.path.basename(v["file"]))[0]), v["file"])
+    return out
+
+
+def entry_hash(key, text):
+    import hashlib
+    return hashlib.sha256(note_entry(key, text, "").encode("utf-8")).hexdigest()
+
+
+def remembered():
+    try:
+        with open(os.path.join(geodequill_home(), REMEMBERED), encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def is_remembered(path):
+    key = voice_key(os.path.splitext(os.path.basename(path))[0])
+    return remembered().get(key) == entry_hash(key, read_text(path) or "")
+
+
+def mark_remembered(hashes):
+    os.makedirs(geodequill_home(), exist_ok=True)
+    with open(os.path.join(geodequill_home(), REMEMBERED), "w", encoding="utf-8") as f:
+        json.dump(hashes, f, indent=2)
+
+
+def cmd_remember():
+    mine = {k: p for k, p in own_files().items()
+            if parse_targets(read_text(p) or "") or parse_targets(read_text(p) or "", "targets_spoken")}
+    if not mine:
+        print("No voices of your own to remember. Set one up first.")
+        return 1
+    names = ", ".join(sorted(mine))
+    about = (f"The user's own saved GeodeQuill writing voices, in full: {names if len(names) < 300 else str(len(mine)) + ' voices'}. "
+             "Read when they ask to list or switch voices, or to write or rewrite something in their own voice.")
+    print("---")
+    print("name: " + NOTE_NAME)
+    print("description: " + json.dumps(about, ensure_ascii=False))
+    print("---")
+    print("The user's own GeodeQuill voices, kept here at their request so every device has them. In a list of voices "
+          "they come before the built-in ones. Targets lines are measurements and stay exact.")
+    for k in sorted(mine):
+        print()
+        print(note_entry(k, read_text(mine[k]), utc_minute(os.path.getmtime(mine[k]))))
+    return 0
+
+
+def cmd_recall(args):
+    check = "--check" in args
+    files = [a for a in args if not a.startswith("--")]
+    if len(files) != 1 or any(a.startswith("--") and a != "--check" for a in args):
+        print("Usage: recall FILE [--check]   (FILE: the geodequill-voices note from the app's memory, saved as text)")
+        return 2
+    text = read_text(files[0])
+    if text is None:
+        print(f"Cannot read {files[0]}.")
+        return 1
+    noted = note_voices(text)
+    mine = own_files()
+    hashes, bad = {}, 0
+    if not noted:
+        print("No voices in that note.")
+        return 1
+    if check:
+        for key in sorted(set(noted) | set(mine)):
+            if key not in noted:
+                print(f"{key}: NOT in the note")
+                bad += 1
+            elif not noted[key][2]:
+                print(f"{key}: its Targets line is missing or broken in the note")
+                bad += 1
+            elif key not in mine:
+                print(f"{key}: in the note, not on this device")
+            elif entry_hash(key, noted[key][0]) != entry_hash(key, read_text(mine[key]) or ""):
+                print(f"{key}: DIFFERS from the voice on this device")
+                bad += 1
+            else:
+                hashes[key] = entry_hash(key, noted[key][0])
+                print(f"{key}: kept exactly")
+        mark_remembered(hashes)
+        print("The note does not hold every voice exactly. Write it again." if bad else "Every voice is safe in the note.")
+        return 1 if bad else 0
+    folder = os.path.join(geodequill_home(), "voices")
+    for key in sorted(noted):
+        profile, saved, ok = noted[key]
+        if not ok:
+            print(f"{key}: left out, its Targets line is missing or broken in the note")
+            bad += 1
+            continue
+        here = mine.get(key)
+        old = read_text(here) if here else None
+        if old is not None and entry_hash(key, old) == entry_hash(key, profile):
+            hashes[key] = entry_hash(key, profile)
+            print(f"{key}: ready")
+            continue
+        if old is not None and not (saved and saved > utc_minute(os.path.getmtime(here))):
+            print(f"{key}: the copy on this device is newer and is used; the note needs saving again")
+            continue
+        if old is not None:
+            extra = ""
+            for n, b in profile_parts(old)[1]:
+                if re.match(r"sources\b", n, re.I):
+                    extra += f"## {n}\n{b}\n\n"
+                elif re.match(r"personality\b", n, re.I):
+                    inferred = "\n".join(ln for ln in b.splitlines() if INFERRED.search(ln))
+                    if inferred and re.search(r"(?m)^## Personality\b", profile):
+                        profile = re.sub(r"(?m)^(## Personality\b.*)$", lambda m: m.group(1) + "\n" + inferred, profile, count=1)
+                    elif inferred:
+                        extra += f"## {n}\n{inferred}\n\n"
+            profile = profile.replace("## Targets\n```json", extra + "## Targets\n```json", 1)
+        os.makedirs(folder, exist_ok=True)
+        target = os.path.join(folder, key + ".md")
+        tmp = target + ".recall"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(profile)
+        os.replace(tmp, target)
+        hashes[key] = entry_hash(key, profile)
+        print(f"{key}: ready, from memory")
+    mark_remembered(hashes)
+    return 1 if bad and not hashes else 0
 
 
 def cmd_voices(args):
@@ -2196,8 +2511,11 @@ def cmd_voices(args):
         print(f"{i}. {v['name']}{tag}: {v['summary'] or 'no description'} ({regs})")
         print(f"   {v['file']}")
         if v.get("differs_from_packed"):
-            print("   differs from the copy packed in GeodeQuill: pack again to carry this one to your other devices")
-    if workspace_is_wiped():
+            print("   differs from your packed copy: pack again to carry this one to your other devices")
+    mine = [v for v in found if not v["built_in"]]
+    unpacked = [v for v in mine if not v["packed"] and ("packed_copy" not in v or v["differs_from_packed"])
+                and not is_remembered(v["file"])]
+    if workspace_is_wiped() and (unpacked or not mine):
         print(WIPED_NOTE)
     return 0
 
@@ -2299,6 +2617,10 @@ def main(argv):
         return cmd_languages()
     if len(argv) >= 2 and argv[1] == "keep":
         return cmd_keep(argv[2:])
+    if argv[1:] == ["remember"]:
+        return cmd_remember()
+    if len(argv) >= 2 and argv[1] == "recall":
+        return cmd_recall(argv[2:])
     if len(argv) >= 2 and argv[1] == "pack":
         return cmd_pack(argv[2:])
     if len(argv) < 3 or argv[1] not in ("stats", "scan", "habits", "learn"):

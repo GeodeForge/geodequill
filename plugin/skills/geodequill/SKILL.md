@@ -5,7 +5,7 @@ compatibility: Works in any agent that reads Agent Skills. The checker script ne
 license: MIT
 metadata:
   author: GeodeForge
-  version: "0.6.7"
+  version: "0.6.8"
 ---
 
 # GeodeQuill
@@ -18,7 +18,7 @@ Seven jobs. Pick by what the user asked:
 - **Write in a voice:** follow `references/write.md`.
 - **Tidy a text, keeping the user's wording:** "light edit", "just polish", "tidy this up", "proofread", "keep my wording", "fix the AI bits but keep my words". Fix mistakes and machine-writing habits and leave the user's sentences alone. Follow "Tidy" in `references/write.md`. A tidy needs no voice: do not ask which voice to use.
 - **Learn from the user's edits:** the user gives back their own edited version of a piece ("here is how I changed it", "learn from that", "this is what I actually sent"). Follow "Learn from edits" in `references/setup.md`. If they hand back an edited version without asking, offer once, in one short line, to learn from it.
-- **Pack voices for every device:** "pack my voice", "use my voice on my phone", "my voice is missing on the web", "put my voices in GeodeQuill". Steps below, under "Pack voices for every device".
+- **Keep voices on every device:** "my voice is missing", "use my voice on my phone", "remember my voice", "forget my voice", "pack my voice". Steps below, under "Keep voices on every device".
 
 Words the user says never to change are protected words: see the rule below.
 
@@ -41,22 +41,31 @@ Do steps 1 to 5 in order for every piece, however short; a two-line note gets al
 - **Your own tones:** the folder `.geodequill/tones` beside the personal voices. The built-in tones are listed in `references/tones.md`.
 - **Protected words:** the file `.geodequill/keep.md` beside the personal voices. Run `keep` to list them, `keep --add "<words>"` to save one, `keep --remove "<words>"` to drop one.
 - **Project voices:** a `voice-profiles` folder in the current working folder, for a voice that belongs to one project.
-- **Packed voices:** the `my-voices` folder in this skill, present only in a copy of GeodeQuill the user packed. They are the user's own voices, listed as "packed", and they go to every device where that copy is installed. A personal or project voice of the same name is used before a packed one. Never save or edit anything in this folder: a change goes to the personal folder, then the user packs again (below).
+- **The app's memory:** a note named `geodequill-voices` in the AI app's own memory, when the app has a memory you can read and write. It holds the user's voices in full, on every device, and no update of GeodeQuill touches it. See "Keep voices on every device" below.
+- **Packed voices:** a small add-on of the user's own, `geodequill-voices`, that sits beside GeodeQuill and goes to every device on their account, for apps without such a memory. `voices` finds it by itself and lists its voices as "packed". If that add-on is among your skills and `voices` does not list what it holds, follow its own instructions. A personal or project voice of the same name is used before a packed one. Never save or edit anything in it.
 - **Built-in voices:** the `voices` folder in this skill: Mark Twain, Jane Austen, Charles Dickens, Abraham Lincoln, Oscar Wilde, Frederick Douglass, Louisa May Alcott, Will Rogers, Lu Xun (in Chinese) and José Martí (in Spanish), measured from their public-domain works. Each profile lists its sources. A voice of the user's own with the same name hides the built-in one. Never save into this folder.
-- **Always hand the voice over.** At the end of setup, show the finished profile in full, or offer it as a file to download, as well as saving it. Hand over the saved file exactly as it is: read it back from the file and show every line unchanged, the json Targets block and its fences included. Never retype, shorten or summarise any part of it: a copy without its Targets block cannot be measured against later. In chat apps on the web or a phone, the save folder is wiped when the chat ends, even though saving seems to work. When the user later pastes or attaches a saved profile, write it to a temporary file and use that. In a chat whose files are wiped when it ends, pack the voice without asking instead, as "Pack automatically" below says: the packed file is the hand-over, so do not also paste the profile.
+- **Always hand the voice over.** At the end of setup, show the finished profile in full, or offer it as a file to download, as well as saving it. Hand over the saved file exactly as it is: read it back from the file and show every line unchanged, the json Targets block and its fences included. Never retype, shorten or summarise any part of it: a copy without its Targets block cannot be measured against later. In chat apps on the web or a phone, the save folder is wiped when the chat ends, even though saving seems to work. When the user later pastes or attaches a saved profile, write it to a temporary file and use that. When the voice was kept in the app's memory or packed, that is the hand-over: do not also paste the profile unless the user asks for it.
 
-## Pack voices for every device
+## Keep voices on every device
 
-Apps on the web and on phones keep no files between chats, but a skill the user has added goes to every device on their account. Packing puts the user's own voices inside a copy of GeodeQuill for them to add in place of the one they have.
+A voice the user has set up must still be there tomorrow, on their other devices, and after GeodeQuill is updated, with nothing for them to do. Files saved on one computer stay on that computer, and chats on the web and on phones lose their files when they end. So keep the user's own voices in the app's memory.
 
-1. **Pack.** Run `pack`. It packs every voice of the user's own it can find, the ones already packed included, so nothing is dropped. Name any voice it can't find here, such as a profile the user pasted or attached (write it to a temporary file first and name that file), or an earlier packed `.zip` or `.plugin` the user attached (it takes the voices back out). To leave a voice out, run `pack --only` with the names of the voices to keep. If it lists a voice the user did not mean to share, ask before handing the file over.
-2. **Hand over the file.** `pack` saves `geodequill-skill-my-voices-<date>.zip`, plus a `.plugin` file when GeodeQuill came in as a plugin, and prints where. Offer each file for download (it saves into the app's download folder when it finds one; otherwise pass `--out <folder>`).
-3. **Give the three steps,** numbered, one short line each, and nothing more: 1. Download this file. 2. Remove the GeodeQuill you have now. 3. Add this file the same way you added GeodeQuill (the `.zip` where they uploaded a skill, the `.plugin` where they added a plugin). Then one line: once added, it is on every device on their account, phone included, and the exact clicks for each app are in the user guide, https://geodeforge.com/geodequill/guide/, section 6. Name only screens you know this app has.
-4. **Only when the user asked to pack,** add one line: after a GeodeQuill update, attach this file in a chat and say "pack my voice" again, and anyone they give the file to gets their voices too. Leave this line out of an automatic pack.
+**Read them.** Before the first step in a chat that needs the user's own voices (listing, choosing, writing in their voice, learning), look in the app's memory for the note `geodequill-voices`. If it is there, save its whole text exactly to a temporary file and run `recall <file>`. The voices are then in place: go on with `voices`. If code can't run, use the voice straight from the note. With no such note, or no memory, go on without a word about it.
 
-**Pack automatically.** Some chats lose their files when they end: `voices` and `learn` say "wiped when it ends", and chat apps on the web or a phone are like this. In such a chat, pack in the same reply, without asking, every time a voice of the user's own is set up or changes: at the end of setup, after learning from edits, and after a line is added to or taken out of a voice. Otherwise the voice is gone when the chat ends. Save the change to the personal folder first, never into `my-voices` (`learn` does this by itself). Then run `pack`, hand over the file, and give the three steps of step 3, saying in the same breath that this file replaces any packed GeodeQuill they added before. Leave out step 4's line, and do not paste the profile: the packed file carries it. On a computer, files are kept: when a packed voice changes, or `voices` marks one that "differs from the copy packed in GeodeQuill", offer once to pack again.
+**Save them.** Every time a voice of the user's own is set up, changed or learned into, in the same reply, without asking again and on a computer too:
 
-When code can't run in the app, packing can't happen: say so in one line, and give the user the voice in full instead.
+1. Run `remember`. It prints one note with all their voices.
+2. Write exactly that text to the app's memory as the note `geodequill-voices`, replacing the old one. Change nothing, above all in the Targets lines. (Setting up a voice told the user it would be kept there; see `references/setup.md`.)
+3. Read the note back from memory, save what you read to a temporary file, and run `recall <file> --check`. If it does not say every voice is safe, write the note again once.
+4. Tell the user in one line that the voice is in the app's memory, so it is on all their devices and GeodeQuill updates leave it alone. Never say this unless the check said every voice is safe. Give no file and no steps.
+
+**When memory won't do:** the app has no memory you can write to, the user said no to it, it refuses the note, or the check fails twice. Then pack instead: run `pack`, which puts every voice of the user's own in a small add-on, `geodequill-voices-<date>`, and prints where it is. Offer that file for download (pass `--out <folder>` where the app has its own download folder), then give the steps `pack` printed, numbered, one short line each. Never tell the user to remove GeodeQuill. Add one line: their voices are then on every device on their account, and the exact clicks are in the user guide, https://geodeforge.com/geodequill/guide/, section 6.
+
+**When the user asks to pack,** to share a voice or to keep a file of it, run `pack` whatever the app can do. Name any voice it can't find here, such as a pasted profile (write it to a temporary file first and name that file), or an earlier packed `.zip` or `.plugin` (it takes the voices back out; save them to memory too). `pack --only` with names leaves the others out. Add one line: anyone they give the file to gets their voices.
+
+**When the user asks to forget a voice,** take it out of the note, and out of the personal folder if it is there. If it was the only one, delete the note.
+
+Say nothing about memory, packing or lost files when no voice was set up or changed. When code can't run at all, give the user the voice in full and ask whether to keep it in the app's memory as it is.
 
 ## Choose a voice
 

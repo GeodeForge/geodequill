@@ -13,7 +13,7 @@ Get the files from geodeforge.com/geodequill/. Then pick the line for the AI you
 - **Codex, GitHub Copilot, Gemini CLI, Cursor and other tools that use skills:** unzip the file that starts with `geodequill-skill` into the tool's skills folder. Your tool's help pages say where that folder is.
 - **Tools that use MCP connectors** (such as Claude Desktop, Cursor, VS Code): see the README that comes with the file that starts with `geodequill-mcp`.
 
-**Updating from an earlier version.** Your saved voices and tones stay where they are; updating never touches them. Afterwards, check that the new version is the one answering: ask **"Which version of GeodeQuill are you using?"** If your app lists two GeodeQuill entries, delete the older one. Add the new file the same way you added the first one. If your app says a skill with that name already exists, delete the old one, then add the new one. In Claude Code, run `claude plugin marketplace update geodeforge` and then `claude plugin update geodequill@geodeforge` in a terminal, then restart Claude Code. In other tools, replace the old skill folder with the new one.
+**Updating GeodeQuill.** In Claude, open the **Plugins** page, right-click GeodeQuill, choose to update it, and drop in the new file or pick it. There is no need to remove the old one first. Your voices and tones stay: they aren't kept inside GeodeQuill. (If you packed your voices with version 0.6.6 or 0.6.7, see the end of section 6 first.) In other apps, add the new file the way you added the first one; if the app says a skill with that name already exists, delete the old one, then add the new one. In Claude Code, run `claude plugin marketplace update geodeforge` and then `claude plugin update geodequill@geodeforge` in a terminal, then restart Claude Code. In tools with a skills folder, replace the old skill folder with the new one. To check which version is answering, ask **"Which version of GeodeQuill are you using?"** If your app also lists `geodequill-voices`, leave it: that one is your voices.
 
 **Hearing about new versions.** GeodeQuill can't check for updates itself, because it makes no connection of its own. To get an email when a new version comes out, sign in to GitHub, open github.com/GeodeForge/geodequill, select **Watch**, then **Custom**, tick **Releases**, and select **Apply**. In Claude Code, updates can arrive on their own: type `/plugin`, open **Marketplaces**, pick **geodeforge**, and choose **Enable auto-update**.
 
@@ -21,7 +21,7 @@ Get the files from geodeforge.com/geodequill/. Then pick the line for the AI you
 
 - **ChatGPT:** add GeodeQuill on chatgpt.com, if your plan has skills. Whether the ChatGPT phone and desktop apps then use it isn't confirmed yet.
 - **Claude:** the phone app can't add GeodeQuill. Add it once from a computer, on the Claude website or in the desktop app, and the phone app uses it from then on.
-- A phone app can't keep your voice as a file. Pack it into GeodeQuill once and it is there on your phone too. Section 6 explains.
+- Your voices come with you. Section 6 explains how.
 
 ## 3. Teach it your voice
 
@@ -73,15 +73,21 @@ On your computer, in a folder named `.geodequill` inside your home folder. Every
 
 A voice is one small file, so you can hand it to a teammate and their GeodeQuill writes in it too. Send them the voice file; they add it to their own `.geodequill/voices` folder, or attach it in a chat.
 
-**In ChatGPT, in Claude on the web, and in phone apps,** each chat starts fresh and can't keep files. At the end of setup, GeodeQuill gives you your voice as a file or as text. Save it.
+**GeodeQuill works best with memory turned on.** In Claude, it's the **Generate memory from chats** setting, in Settings. Chats on the web and on your phone lose their files when they end. Memory lasts, and it follows your account. With it on, you set a voice up once and it's on the website, in the desktop app and on your phone. It changes when you teach it something new, and updating GeodeQuill leaves it alone. You have no file to look after. GeodeQuill tells you before it saves the first one; say so if you'd rather it didn't. To take a voice out, say "Forget my voice" and its name.
 
-**To have your voice on every device,** say "Pack my voice". GeodeQuill makes a copy of itself with your voices inside and gives it to you as a file. Remove the GeodeQuill you have now and add this file the same way you added GeodeQuill (section 1). Your voices then come with it everywhere: the desktop app, the website and your phone.
+What goes into memory is the voice itself: your habits, favourite words, measurements, and what you said about your style. The list of samples you gave, and anything the AI only guessed about you, stay out.
 
-- **Claude on the website:** select Plugins in the sidebar, find GeodeQuill under Your plugins and delete it. If your sidebar still says Customize, go there, then to Skills; select GeodeQuill, select the "..." button next to its switch, then Delete. Then add the `geodequill-skill-my-voices` file that ends in `.zip`, the way section 1 describes.
-- **Claude desktop app, if you added GeodeQuill as a plugin:** remove GeodeQuill from your plugins, under My Uploads. Then double-click the `geodequill-my-voices` file that ends in `.plugin`.
-- **ChatGPT:** remove GeodeQuill from the Skills tab, then upload the `.zip` file there the way section 1 describes.
+**If you keep memory off, or your app has none,** your voices travel in a small add-on called `geodequill-voices` that sits beside GeodeQuill. In Claude, the first time:
 
-In a chat that keeps no files (on the website, in the phone apps, and in the Claude desktop app's chats), GeodeQuill packs your voice by itself when you set it up and every time it changes, for example after "learn from that". It gives you the file with three steps: download it, remove the GeodeQuill you have now, add the file. Do them, or the change is lost when the chat ends. On a computer where GeodeQuill keeps your voices, it offers to pack again when a packed voice changes. A GeodeQuill update replaces your packed copy too: after updating, attach your packed file in a chat and say "Pack my voice" again. Anyone you give the packed file to gets your voices as well.
+- Set up your voice, or say "Pack my voice" if you already have one. GeodeQuill gives you a file whose name starts with `geodequill-voices`. Download it.
+- Open **Plugins**, select **Add**, then **Upload plugin**, and choose the file. Don't double-click it: that only attaches it to a chat.
+- Check that your plugins list shows both `geodequill` and `geodequill-voices`. Keep both. Then say "List my voices" in a new chat: yours come first.
+
+When a voice changes, GeodeQuill gives you a new file. If it doesn't, say "Pack my voice". Open **Plugins**, right-click `geodequill-voices`, choose to update it, and pick the new file. Until you do, your other devices keep the old voice. Updating GeodeQuill itself never touches this add-on. In other apps, add the file the way you added GeodeQuill, and put each new one in place of the old one.
+
+If you turn memory on later, say "Remember my voice" and GeodeQuill moves your voices there. Anyone you give a `geodequill-voices` file to gets your voices.
+
+**If you packed your voices with version 0.6.6 or 0.6.7,** they went inside GeodeQuill itself, and updating removes them. Attach that packed file in a chat after updating and say "Pack my voice". GeodeQuill takes the voices back out and keeps them the new way.
 
 ## 7. What it won't do
 

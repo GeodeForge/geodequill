@@ -1805,6 +1805,8 @@ def cmd_learn(args, lang=None):
         note = packed_note(path, target)
         if note:
             print(note)
+        if workspace_is_wiped():
+            print("This chat's files are wiped when it ends: pack now to keep this change.")
     elif res["ok"]:
         print("Not saved yet: add --write to save these changes.")
     print("\n".join(res["lines"]))
@@ -1946,6 +1948,17 @@ def describe_voice(path):
 BUILT_IN_VOICES = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "voices"))
 SKILL_DIR = os.path.dirname(BUILT_IN_VOICES)
 MY_VOICES = os.path.join(SKILL_DIR, "my-voices")
+# Chat apps that run code in a hosted workspace keep it only for one chat. This folder marks one.
+WIPED_WORKSPACE_MARKS = ("/mnt/user-data",)
+WIPED_NOTE = "Files saved in this chat are wiped when it ends. Pack your voices into GeodeQuill to keep them."
+
+
+def workspace_is_wiped():
+    # GEODEQUILL_WIPED=1 or 0 overrides the guess, for an app that knows better and for the tests.
+    told = os.environ.get("GEODEQUILL_WIPED")
+    if told in ("0", "1"):
+        return told == "1"
+    return any(os.path.isdir(d) for d in WIPED_WORKSPACE_MARKS)
 
 
 def voice_files(d):
@@ -2158,8 +2171,8 @@ def cmd_pack(args):
             print(n)
         for m in made:
             print(f"Saved {m}")
-        print("To have these voices on every device, remove the GeodeQuill you have now and add this file the same way. "
-              "Pack again whenever a voice changes or GeodeQuill is updated: an update replaces the packed copy.")
+        print("To keep these voices on every device: 1. Download this file. 2. Remove the GeodeQuill you have now. "
+              "3. Add this file the same way you added GeodeQuill.")
         return 0
     finally:
         shutil.rmtree(work, ignore_errors=True)
@@ -2169,7 +2182,7 @@ def cmd_voices(args):
     as_json = "--json" in args
     dirs, found = find_voices([a for a in args if not a.startswith("--")])
     if as_json:
-        print(json.dumps({"searched": dirs, "voices": found}, indent=2))
+        print(json.dumps({"searched": dirs, "voices": found, "wiped_when_chat_ends": workspace_is_wiped()}, indent=2))
         return 0
     if not any(not v["built_in"] for v in found):
         print("No voices of your own saved yet. Looked in:")
@@ -2184,6 +2197,8 @@ def cmd_voices(args):
         print(f"   {v['file']}")
         if v.get("differs_from_packed"):
             print("   differs from the copy packed in GeodeQuill: pack again to carry this one to your other devices")
+    if workspace_is_wiped():
+        print(WIPED_NOTE)
     return 0
 
 

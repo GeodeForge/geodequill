@@ -24,10 +24,10 @@ Download the files from https://geodeforge.com/geodequill/. GeodeQuill comes in 
 
 A simple step-by-step guide for users is in `USER-GUIDE.md`.
 
-- **Claude on the web or in the desktop app (every plan, with code execution turned on):** in Claude, go to Customize, then Skills. Select +, then Create skill, then Upload a skill, and choose `geodequill-skill.zip`.
+- **Claude on the web or in the desktop app (every plan, with code execution turned on):** in Claude, select Plugins in the sidebar. Select Add, then Upload plugin, and choose `geodequill-skill.zip`. If your sidebar still says Customize, go there, then to Skills; select +, then Create skill, then Upload a skill.
 - **Claude desktop app, the other way in:** install `geodequill.plugin`.
 - **Claude Code:** add the GitHub repository as a plugin marketplace with `/plugin marketplace add GeodeForge/geodequill`, then run `/plugin install geodequill@geodeforge`. To get new versions on their own, type `/plugin`, open Marketplaces, pick geodeforge, and choose Enable auto-update.
-- **ChatGPT:** in the sidebar, select Plugins, then the Skills tab. Select Create, then Upload from your computer, and choose `geodequill-skill.zip`. It runs inside ChatGPT; no server is needed. Skills are not on every ChatGPT plan yet: one OpenAI help page names the business plans, another says every paid plan except Free and Go.
+- **ChatGPT:** in the sidebar, select Plugins, then the Skills tab. Select Add, then Upload from your computer, and choose `geodequill-skill.zip`. It runs inside ChatGPT; no server is needed. Skills are not on every ChatGPT plan yet: one OpenAI help page names the business plans, another says every paid plan except Free and Go.
 - **Any AI tool that reads Agent Skills** (the open SKILL.md format: Codex, GitHub Copilot, Gemini CLI, Cursor, VS Code, Devin Desktop (formerly Windsurf), Goose and others): unzip `geodequill-skill.zip` into the tool's skills folder. Each tool documents where that folder is.
 - **Any AI tool that takes MCP connectors** (Claude Desktop, Cursor, VS Code, Devin Desktop (formerly Windsurf), Zed, Cline and others): unzip `geodequill-mcp.zip`, install the MCP package with `pip install mcp`, and add the connector to the tool's MCP settings as a local command: `python3` (on Windows, `python`) followed by the full path to `geodequill_mcp.py` in the unzipped folder.
 
@@ -39,7 +39,7 @@ A voice is one small file, so you can hand it to a teammate and their GeodeQuill
 
 In ChatGPT and other web chats, each chat starts fresh. The voice is given to you at the end of setup; save it, and attach or paste it at the start of a later chat.
 
-To have your voices on every device, say "pack my voice". GeodeQuill makes a copy of itself with your voices inside, in a `my-voices` folder; remove the GeodeQuill you have and add that file the same way. When a packed voice changes, GeodeQuill packs it again; swap in the new file. A GeodeQuill update replaces the packed copy, so attach your packed file afterwards and say "pack my voice" again.
+To have your voices on every device, say "pack my voice". GeodeQuill makes a copy of itself with your voices inside, in a `my-voices` folder; remove the GeodeQuill you have and add that file the same way. In a chat that keeps no files, GeodeQuill packs your voice by itself when you set it up and every time it changes; swap in the new file. A GeodeQuill update replaces the packed copy, so attach your packed file afterwards and say "pack my voice" again.
 
 ## What you need
 

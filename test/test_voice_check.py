@@ -862,9 +862,46 @@ class PackedVoices(unittest.TestCase):
 
     def test_with_no_folder_named_it_saves_where_the_app_offers_downloads_or_here(self):
         self.save_personal("work")
+        offered = "/mnt/user-data/outputs"
+        if os.path.isdir(offered):
+            before = set(os.listdir(offered))
+            code, out = self.at(self.skill, "pack", cwd=self.out)
+            self.assertEqual(code, 0, out)
+            self.assertRegex(out, re.escape(offered) + r"/geodequill-skill-my-voices-\d{4}-\d{2}-\d{2}\.zip")
+            for n in set(os.listdir(offered)) - before:
+                os.remove(os.path.join(offered, n))
+            return
         code, out = self.at(self.skill, "pack", cwd=self.out)
         self.assertEqual(code, 0, out)
         self.assertTrue(self.packed_file(".zip"))
+
+    def test_a_chat_that_loses_its_files_is_named_so_the_voice_gets_packed(self):
+        # In a chat whose files are wiped when it ends, GeodeQuill
+        # packs by itself after setup and every change. The tool says when it is in such a chat.
+        saved = self.save_personal("work")
+        self.env["GEODEQUILL_WIPED"] = "1"
+        _code, out = self.at(self.skill, "voices")
+        self.assertIn("wiped when it ends", out)
+        _code, out = self.at(self.skill, "voices", "--json")
+        self.assertIs(json.loads(out)["wiped_when_chat_ends"], True)
+        code, out = self.at(self.skill, "learn", fx("casual-edit.txt"), "--profile", saved, "--write")
+        self.assertEqual(code, 0, out)
+        self.assertIn("wiped when it ends: pack now", out)
+        self.env["GEODEQUILL_WIPED"] = "0"
+        _code, out = self.at(self.skill, "voices")
+        self.assertNotIn("wiped", out)
+        _code, out = self.at(self.skill, "voices", "--json")
+        self.assertIs(json.loads(out)["wiped_when_chat_ends"], False)
+        code, out = self.at(self.skill, "learn", fx("casual-edit.txt"), "--profile", saved, "--write")
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("wiped", out)
+
+    def test_packing_ends_with_the_three_steps(self):
+        self.save_personal("work")
+        code, out = self.at(self.skill, "pack", "--out", self.out)
+        self.assertEqual(code, 0, out)
+        self.assertIn("1. Download this file. 2. Remove the GeodeQuill you have now. "
+                      "3. Add this file the same way you added GeodeQuill.", out)
 
 
 class Tones(unittest.TestCase):
@@ -1555,6 +1592,8 @@ class Connector(unittest.TestCase):
                     empty = json.loads(text(await call("list_voices", {})))["voices"]
                     saved = text(await call("save_voice", {"name": "twain", "profile": profile}))
                     again = text(await call("save_voice", {"name": "twain", "profile": profile}))
+                    in_home = os.path.isfile(os.path.join(home, "voices", "twain.md"))
+                    in_skill = os.path.exists(os.path.join(SKILL, "my-voices"))
                     listed = json.loads(text(await call("list_voices", {})))["voices"]
                     read = text(await call("read_voice", {"name": "twain-corpus"}))
                     by_name = text(await call("read_voice", {"name": "Jane Austen"}))
@@ -1573,11 +1612,13 @@ class Connector(unittest.TestCase):
                     kept = text(await call("check_draft", {"text": "Our Geode Quill plugin.", "before": "Our GeodeQuill plugin.", "keep": ["plugin"]}))
                     prompts = [p.name for p in (await s.list_prompts()).prompts]
                     return (tools, empty, saved, again, listed, read, checked, against, measured, main, prompts,
-                            tones, saved_tone, bad_tone, toned, by_name, plainer, learned, refused, keep, kept)
+                            tones, saved_tone, bad_tone, toned, by_name, plainer, learned, refused, keep, kept,
+                            in_home, in_skill)
 
         try:
             (tools, empty, saved, again, listed, read, checked, against, measured, main, prompts,
-             tones, saved_tone, bad_tone, toned, by_name, plainer, learned, refused, keep, kept) = asyncio.run(drive())
+             tones, saved_tone, bad_tone, toned, by_name, plainer, learned, refused, keep, kept,
+             in_home, in_skill) = asyncio.run(drive())
         finally:
             shutil.rmtree(home)
         self.assertEqual(tools, ["check_draft", "get_instructions", "learn_voice", "list_tones", "list_voices",
@@ -1594,6 +1635,9 @@ class Connector(unittest.TestCase):
         self.assertIn("(tone: board-letter; loosened in its direction: contractions_per_100w, em_dashes_per_1000w)", toned)
         self.assertEqual([v["name"] for v in empty], BUILT_IN)
         self.assertIn("Saved", saved)
+        # A saved voice goes to the personal folder, never into the skill: an update replaces the skill.
+        self.assertTrue(in_home, saved)
+        self.assertFalse(in_skill, saved)
         self.assertIn("already exists", again)
         self.assertEqual([v["name"] for v in listed], ["twain-corpus"] + BUILT_IN)
         self.assertEqual([v["built_in"] for v in listed][:2], [False, True])

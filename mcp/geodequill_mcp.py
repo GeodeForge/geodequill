@@ -100,7 +100,7 @@ def read_voice(name: str) -> str:
 def save_voice(name: str, profile: str, overwrite: bool = False) -> str:
     if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", name or ""):
         return "Use a short lowercase name with hyphens, like work-voice."
-    folder = vc.voice_dirs()[-1]
+    folder = os.path.join(vc.geodequill_home(), "voices")
     os.makedirs(folder, exist_ok=True)
     path = os.path.join(folder, name + ".md")
     if os.path.exists(path) and not overwrite:

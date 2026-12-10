@@ -22,10 +22,10 @@
 <h2>1. Install it</h2>
 <p>Get the files from <a href="https://geodeforge.com/geodequill/" rel="noopener">geodeforge.com/geodequill/</a>. Then pick the line for the AI you use.</p>
 <ul>
-<li><strong>Claude on the web or in the desktop app</strong> (every plan, including Free): go to <strong>Customize</strong>, then <strong>Skills</strong>. Select <strong>+</strong>, then <strong>Create skill</strong>, then <strong>Upload a skill</strong>, and choose the file that starts with <code>geodequill-skill</code>. Code execution has to be turned on in Claude's settings.</li>
+<li><strong>Claude on the web or in the desktop app</strong> (every plan, including Free): select <strong>Plugins</strong> in the sidebar. Select <strong>Add</strong>, then <strong>Upload plugin</strong>, and choose the file that starts with <code>geodequill-skill</code>. If your sidebar still says <strong>Customize</strong>, go there instead, then to <strong>Skills</strong>; select <strong>+</strong>, then <strong>Create skill</strong>, then <strong>Upload a skill</strong>. Code execution has to be turned on in Claude's settings.</li>
 <li><strong>Claude desktop app</strong>, the other way in: install the file that ends in <code>.plugin</code>.</li>
 <li><strong>Claude Code:</strong> type <code>/plugin marketplace add GeodeForge/geodequill</code>, then <code>/plugin install geodequill@geodeforge</code>.</li>
-<li><strong>ChatGPT:</strong> in the sidebar, select <strong>Plugins</strong>, then the <strong>Skills</strong> tab. Select <strong>Create</strong>, then <strong>Upload from your computer</strong>, and choose the file that starts with <code>geodequill-skill</code>. ChatGPT checks the file before it turns on. Not every ChatGPT plan has skills yet. One OpenAI help page names the business plans; another says every paid plan except Free and Go. If you don't see the Skills tab, or ChatGPT says skills aren't available for your account, your plan doesn't have them.</li>
+<li><strong>ChatGPT:</strong> in the sidebar, select <strong>Plugins</strong>, then the <strong>Skills</strong> tab. Select <strong>Add</strong>, then <strong>Upload from your computer</strong>, and choose the file that starts with <code>geodequill-skill</code>. ChatGPT checks the file before it turns on. Not every ChatGPT plan has skills yet. One OpenAI help page names the business plans; another says every paid plan except Free and Go. If you don't see the Skills tab, or ChatGPT says skills aren't available for your account, your plan doesn't have them.</li>
 <li><strong>Codex, GitHub Copilot, Gemini CLI, Cursor and other tools that use skills:</strong> unzip the file that starts with <code>geodequill-skill</code> into the tool's skills folder. Your tool's help pages say where that folder is.</li>
 <li><strong>Tools that use MCP connectors</strong> (such as Claude Desktop, Cursor, VS Code): see the README that comes with the file that starts with <code>geodequill-mcp</code>.</li>
 </ul>
@@ -72,11 +72,11 @@
 <p><strong>In ChatGPT, in Claude on the web, and in phone apps,</strong> each chat starts fresh and can't keep files. At the end of setup, GeodeQuill gives you your voice as a file or as text. Save it.</p>
 <p><strong>To have your voice on every device,</strong> say "Pack my voice". GeodeQuill makes a copy of itself with your voices inside and gives it to you as a file. Remove the GeodeQuill you have now and add this file the same way you added GeodeQuill (section 1). Your voices then come with it everywhere: the desktop app, the website and your phone.</p>
 <ul>
-<li><strong>Claude on the website:</strong> go to Customize, then Skills. Select GeodeQuill, select the "..." button next to its switch, then Delete. Then select "+", then "+ Create skill", then "Upload a skill", and choose the <code>geodequill-skill-my-voices</code> file that ends in <code>.zip</code>.</li>
+<li><strong>Claude on the website:</strong> select Plugins in the sidebar, find GeodeQuill under Your plugins and delete it. If your sidebar still says Customize, go there, then to Skills; select GeodeQuill, select the "..." button next to its switch, then Delete. Then add the <code>geodequill-skill-my-voices</code> file that ends in <code>.zip</code>, the way section 1 describes.</li>
 <li><strong>Claude desktop app, if you added GeodeQuill as a plugin:</strong> remove GeodeQuill from your plugins, under My Uploads. Then double-click the <code>geodequill-my-voices</code> file that ends in <code>.plugin</code>.</li>
 <li><strong>ChatGPT:</strong> remove GeodeQuill from the Skills tab, then upload the <code>.zip</code> file there the way section 1 describes.</li>
 </ul>
-<p>When a packed voice changes, for example after "learn from that", GeodeQuill packs it again and gives you a new file. Swap it in the same way, or your other devices keep the old voice. A GeodeQuill update replaces your packed copy too: after updating, attach your packed file in a chat and say "Pack my voice" again. Anyone you give the packed file to gets your voices as well.</p>
+<p>In a chat that keeps no files (on the website, in the phone apps, and in the Claude desktop app's chats), GeodeQuill packs your voice by itself when you set it up and every time it changes, for example after "learn from that". It gives you the file with three steps: download it, remove the GeodeQuill you have now, add the file. Do them, or the change is lost when the chat ends. On a computer where GeodeQuill keeps your voices, it offers to pack again when a packed voice changes. A GeodeQuill update replaces your packed copy too: after updating, attach your packed file in a chat and say "Pack my voice" again. Anyone you give the packed file to gets your voices as well.</p>
 <h2>7. What it won't do</h2>
 <ul>
 <li>It won't promise to get past AI detectors. They guess, and they're often wrong.</li>
@@ -93,7 +93,7 @@
 <h2>9. Tell us what's wrong</h2>
 <p>Found a fault, or a claim that doesn't hold up? Email <strong><a href="mailto:quill@geodeforge.com">quill@geodeforge.com</a></strong>. An example helps a lot, but leave it out if it's private. A person reads every message.</p>
 <p>GeodeQuill is free and open source under the MIT licence. The code is at <a href="https://github.com/GeodeForge/geodequill" rel="noopener">github.com/GeodeForge/geodequill</a>.</p>
-    <p class="meta">Version 0.6.6 · 7 December 2026</p>
+    <p class="meta">Version 0.6.7 · 10 December 2026</p>
   </section>
 
   <section class="morefrom">

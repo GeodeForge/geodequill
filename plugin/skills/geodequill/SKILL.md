@@ -5,7 +5,7 @@ compatibility: Works in any agent that reads Agent Skills. The checker script ne
 license: MIT
 metadata:
   author: GeodeForge
-  version: "0.6.8"
+  version: "0.6.9"
 ---
 
 # GeodeQuill

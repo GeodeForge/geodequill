@@ -2085,7 +2085,8 @@ def addon_files(picked, into):
     listing = []
     for n in names:
         v = describe_voice(picked[n])
-        listing.append(f"- **{n}** (`my-voices/{n}.md`): {re.sub(r'[ \t]+', ' ', v['summary'])[:240] or 'no description'}")
+        summary_line = re.sub(r"[ \t]+", " ", v["summary"])[:240] or "no description"
+        listing.append(f"- **{n}** (`my-voices/{n}.md`): {summary_line}")
     skill = os.path.join(into, "SKILL.md")
     with open(skill, "w", encoding="utf-8", newline="\n") as f:
         f.write(ADDON_SKILL.format(description=json.dumps(description, ensure_ascii=False), listing="\n".join(listing)))

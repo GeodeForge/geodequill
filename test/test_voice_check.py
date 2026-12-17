@@ -1517,6 +1517,24 @@ class Packaging(unittest.TestCase):
         with open(os.path.join(self.PLUGIN, *parts), encoding="utf-8") as f:
             return json.load(f)
 
+    def test_the_scripts_compile_on_the_oldest_python_the_pages_name(self):
+        # SKILL.md and the plugin README promise the checker runs on Python 3.8 or later. 0.6.8 shipped an
+        # f-string that only Python 3.12 can read, so on 3.8 to 3.11 the checker did not start at all.
+        # This runs each older Python found on this computer over every shipped script; none found, skipped.
+        olders = [shutil.which(f"python3.{m}") for m in range(8, 12)]
+        olders = [p for p in olders if p]
+        if not olders:
+            self.skipTest("no Python 3.8 to 3.11 on this computer")
+        scripts = []
+        for root, _dirs, names in os.walk(self.PLUGIN):
+            scripts += [os.path.join(root, n) for n in names if n.endswith(".py")]
+        self.assertTrue(scripts)
+        for py in olders:
+            for s in scripts:
+                r = subprocess.run([py, "-I", "-c", "import sys; compile(open(sys.argv[1], encoding='utf-8').read(), sys.argv[1], 'exec')", s],
+                                   capture_output=True, text=True)
+                self.assertEqual(r.returncode, 0, f"{py} cannot read {os.path.basename(s)}: {r.stderr.strip()[-300:]}")
+
     def test_portable_manifest_follows_the_stated_rules(self):
         m = self.load("plugin.json")
         self.assertEqual(m["$schema"], "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json")

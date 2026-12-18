@@ -82,7 +82,9 @@ GeodeQuill adds no connection of its own.
 ## Feedback
 
 Found a bug, or a claim that doesn't hold up? Email **quill@geodeforge.com**. An example
-helps enormously, though we understand if yours is too private to share.
+helps enormously, though we understand if yours is too private to share. You can also post it in
+the GeodeForge forum on GitHub Discussions, https://github.com/GeodeForge/geodeforge/discussions, where questions and ideas are welcome
+too. Everything posted there is public, so leave out anything private.
 
 ## Licence
 
